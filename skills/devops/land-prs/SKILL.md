@@ -7,7 +7,9 @@ description: Lands a backlog of open pull requests in conflict-aware rounds, min
 
 2. **Prepare the round.** Fetch the current base; rebase each PR in its own worktree. If an offline coding agent is available and delegation is authorized, hand it conflicts. Inspect the resolution and grep for remaining conflict markers, even if the agent exits successfully. Resolve conflicts using `resolving-merge-conflicts`. Renumber sequence holders to the next free number on the current base immediately before their round; never reserve numbers across future rounds.
 
-3. **Verify locally.** Install dependencies, run typecheck, full lint, unit tests, focused integration suites touched by each PR, and project-standard checks. For a failing test, rerun it alone and on the plain base. If it also fails on base, cite its tracking issue and treat it as pre-existing; otherwise fix it before pushing. Record results per PR.
+For offline-agent lanes and their setup, follow `implement` §2a.
+
+3. **Verify locally.** Install dependencies, run typecheck, full lint, unit tests, focused integration suites touched by each PR, and project-standard checks. A rebase is a new diff: run the suites for what the rebased PR now touches, not what it touched before. Include every tier CI runs that the diff can break: the worker or engine tier for any backend change, and the browser specs that reference a changed route or request field. A CI-only static gate with no local equivalent (for example a hosted complexity rule) gets a manual read of the changed functions. A push that fails CI on something a local run would have caught costs a full queue and CI cycle. For a failing test, rerun it alone and on the plain base. If it also fails on base, cite its tracking issue and treat it as pre-existing; otherwise fix it before pushing. Record results per PR.
 
 4. **Queue pushes.** Prepare a queue file with one whitespace-delimited `<worktree> <branch> <expected remote sha>` per line; paths and branch names must not contain whitespace. The human runs `scripts/owner-queue.sh <queue-file> [log-file]` once, with explicit force-push authorization. Keep the machine idle: pre-push suites compete for local resources. The script checks the remote SHA, uses a force-with-lease and leaves hooks enabled. It refuses concurrent queues. Read the log on failure; prepare a new queue with only `FAILED` lines. Investigate `SKIP` lines separately; never overwrite a moved remote. Remove a stale lock only after confirming no queue is running.
 
@@ -18,3 +20,7 @@ description: Lands a backlog of open pull requests in conflict-aware rounds, min
 7. **Repeat.** Start the next round from the new base until the backlog is empty. Propose issues for structural causes, such as a slow CI job or a single-line list.
 
 **Time:** Each round costs one owner push queue plus a CI cycle bounded by the slowest job. Rounds sharing a sequence cannot overlap. Hosted runners are not automatically faster when a global job timeout is tuned for a self-hosted machine.
+
+## Next
+
+- session ending with work to resume → `handoff`
