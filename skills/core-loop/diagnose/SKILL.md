@@ -255,3 +255,8 @@ Then, only what carried the diagnosis:
 6. **Evidence** — internal (`file:line`, hashes, log excerpts) and external (issues, changelogs, docs), one line each.
 
 A claim about the code with no `file:line`, hash, or pasted output behind it is a theory, not a finding — label it as one or cut it.
+
+## Next
+
+- root cause established and regression test needs a cycle → `tdd`
+- fix is ready for the remaining implementation → `implement`

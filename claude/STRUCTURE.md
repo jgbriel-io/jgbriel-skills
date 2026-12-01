@@ -37,7 +37,7 @@ by deleting them and running `node scripts/bootstrap.mjs`.
 Generated from the tree by `scripts/gen-inventory.py` — do not edit by hand.
 
 <!-- inventory:skills:start -->
-**92 skills**, across 12 category folders:
+**93 skills**, across 12 category folders:
 
 <details><summary><code>backend</code> — 6 skills</summary>
 
@@ -115,7 +115,7 @@ Generated from the tree by `scripts/gen-inventory.py` — do not edit by hand.
 | `wish` | Capture, enrich and organise future ideas in a project's wishlist file, before they become tracked work. |
 
 </details>
-<details><summary><code>devops</code> — 12 skills</summary>
+<details><summary><code>devops</code> — 13 skills</summary>
 
 | Skill | What it is for |
 |---|---|
@@ -129,6 +129,7 @@ Generated from the tree by `scripts/gen-inventory.py` — do not edit by hand.
 | `resolving-merge-conflicts` | Resolves the conflicts of a merge or rebase already in progress — reads the original intent of each side before choosin… |
 | `rollback-runbook` | Defines a deploy-tool-agnostic rollback runbook — reverting a code deploy (blue-green/canary/previous artifact), why re… |
 | `setup-pre-commit` | Set up a repo's git hooks with Husky — lint-staged running Oxlint and Oxfmt plus a typecheck on pre-commit, the full te… |
+| `ship-pr` | Take one issue and branch through PR creation, review, CI and merge. |
 | `stack-scaffold` | Scaffold a new project on the user's default stack — a system (Bun + Turborepo, Next 16 on Cloudflare via OpenNext, an … |
 | `structured-logging` | Apply structured (JSON) logging practices — log levels, request/tenant correlation IDs, context propagation, and what m… |
 

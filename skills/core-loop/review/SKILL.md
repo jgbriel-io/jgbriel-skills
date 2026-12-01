@@ -35,3 +35,8 @@ If the touched area has tests (`Grep -r` for adjacent `*.test.*` or `*.spec.*` f
 ## Output
 
 Relay the agent's report to the user **verbatim**. Don't interpret, soften, or add commentary. If the agent returned "No issues found.", relay exactly that.
+
+## Next
+
+- findings need resolution before merge → `ship-pr`
+- PR requirements need judgment → `pr-acceptance`

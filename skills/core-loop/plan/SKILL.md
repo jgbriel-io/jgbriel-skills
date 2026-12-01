@@ -97,3 +97,9 @@ For tier 3, use [templates.md](references/templates.md) — dossier first, `## P
 3. **Test the quality bar step by step, not by re-reading.** Reviewing your own plan tends to ratify it. Instead, walk the steps one at a time and name what an executor who never saw this conversation would still have to guess. Every name that surfaces is missing context — it goes into the plan before delivery.
 4. Something deliberately cut → record it as out of scope **with the condition that would bring it back**. A cut with no re-entry condition is forgetting, not deciding.
 5. Answer with: the steps one line each, blast radius in a few lines, the main risks, test coverage per layer (what exists, what the implementation must create), and **the `[PENDING-n]` items before suggesting implementation** — a question whose wrong answer throws work away gets resolved now, not mid-build. Where the work carries operational risk, say what the rollback is and which effects are irreversible; don't force that section onto a trivial edit.
+
+## Next
+
+- plan approved → `implement`
+- scope still unclear → `discuss`
+- several independent slices → `to-issues`

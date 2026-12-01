@@ -94,4 +94,10 @@ Dispatch one subagent **role-locked to refute** your preliminary recommendation,
 - Does the document answer every question in the §0 brief?
 - Refuted and empty-search sections filled in, even if "none"?
 
-Few solid citations beat many weak ones. Close by proposing the next step — usually `plan` — and surface any decision the work now requires. **If the evidence invalidates the brief's own direction, say so and revisit it with the user; do not silently substitute your own.**
+Few solid citations beat many weak ones. Surface any decision the work now requires. **If the evidence invalidates the brief's own direction, say so and revisit it with the user; do not silently substitute your own.**
+
+## Next
+
+- findings support a product specification → `to-prd`
+- findings support implementation planning → `plan`
+- evidence invalidates the direction → `discuss`

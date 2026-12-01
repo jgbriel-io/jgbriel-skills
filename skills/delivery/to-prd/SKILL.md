@@ -79,3 +79,7 @@ A description of the things that are out of scope for this PRD.
 Any further notes about the feature.
 
 </prd-template>
+
+## Next
+
+- PRD ready for implementation slices → `to-issues`

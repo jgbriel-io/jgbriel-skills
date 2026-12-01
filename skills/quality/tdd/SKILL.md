@@ -98,3 +98,7 @@ After all tests in the current slice pass, look for [refactor candidates](refere
 [ ] Code is minimal for this test
 [ ] No speculative features added
 ```
+
+## Next
+
+- test-driven slice complete and more implementation remains → `implement`
