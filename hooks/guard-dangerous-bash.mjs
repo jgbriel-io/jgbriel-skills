@@ -27,7 +27,6 @@ const DENY_PATTERNS = [
   />\s*\/dev\/sd[a-z]/i,
 
   // Git destructive
-  /\bgit\s+push\s+(-f|--force|--force-with-lease)/i,
   /\bgit\s+reset\s+--hard\b/i,
   /\bgit\s+clean\s+-[a-z]*f/i,
   // Case-sensitive: `-D` force-deletes, `-d` refuses to drop an unmerged
@@ -114,10 +113,33 @@ export function stripDataHeredocs(cmd) {
   return out + cmd.slice(last);
 }
 
+const FORCE_PUSH = /git push force/;
+
+export function hasForcePush(command) {
+  for (const segment of command.split(/&&|\|\||[;|\n]/)) {
+    const words = (segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [])
+      .map((word) => word.replace(/"([^"]*)"|'([^']*)'/g, (_, double, single) => double ?? single));
+    const git = words.findIndex((word) => /^(?:.*\/)?git$/i.test(word));
+    if (git < 0) continue;
+    let i = git + 1;
+    while (i < words.length && words[i].startsWith('-')) {
+      if (/^-(?:C|c)$/.test(words[i]) || /^(?:--git-dir|--work-tree|--namespace|--config-env)$/.test(words[i])) i++;
+      i++;
+    }
+    if (words[i] !== 'push') continue;
+    for (const word of words.slice(i + 1)) {
+      if (/^--force(?:-with-lease)?(?:=.*)?$/.test(word) || /^-[^-]*f/.test(word) || /^\+/.test(word)) return true;
+    }
+  }
+  return false;
+}
+
 /** The pattern that blocks this command, or null when it is allowed. */
 export function dangerousPattern(command) {
-  const norm = stripDataHeredocs(String(command)).replace(/\s+/g, " ").trim();
+  const stripped = stripDataHeredocs(String(command));
+  const norm = stripped.replace(/\s+/g, " ").trim();
   if (!norm) return null;
+  if (hasForcePush(stripped)) return FORCE_PUSH;
 
   const shallowRm = SHALLOW_RM.exec(norm);
   if (shallowRm && isShallowAbsolutePath(shallowRm[1])) return SHALLOW_RM;
