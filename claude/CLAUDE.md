@@ -184,6 +184,20 @@ One-time approval is **not** a blank check. Ask again in new context.
     opening each one would cost the session.
   - **When the two disagree, the LSP is right** — the graph can be stale by a
     commit, serena reads the file on disk.
+  - **In a code repository both are mandatory, not preferred** (2026-12-07). Over
+    the 30 days before, 562 sessions made zero calls to either while Grep took
+    every question. Both carry `alwaysLoad: true` (serena in `.claude.json`,
+    socraticode in its plugin `mcp.json`, which `scripts/cc-update.sh` restores
+    after each update), so no ToolSearch step stands in the way. In a repo:
+    - at session start, `codebase_status` for the repo; if it is missing,
+      incomplete or older than the last commits, `codebase_update` (or
+      `codebase_index` when it was never built) before relying on it;
+    - every "where is X defined", "what calls X", "what breaks if X changes"
+      goes to serena or socraticode first; `grep` is for literal strings, config
+      values, and files neither can parse;
+    - edits to a symbol's body or a rename go through serena's symbol tools
+      when the language is supported.
+    Outside a code repository (the vault, a docs-only folder) neither applies.
   - **Infra (2026-09-22 swap, native, zero Docker):** Ollama runs natively
     (CUDA, RTX 2060) with `qwen3-embedding:0.6b` (1024 dims) on port 11434;
     Qdrant runs natively (`qdrant.exe`, no Docker — Windows ships an official
@@ -393,7 +407,11 @@ not listed here: this repo is public and those repos are not. The live list live
 
 ---
 
-_Last revised: 2026-11-14 — §3: Codex (Sol) takes every offline piece of split work without being
+_Last revised: 2026-12-07 — §9: serena and socraticode are mandatory in a code repository, with
+`alwaysLoad` so their tools skip ToolSearch, and a socraticode index check at session start.
+Prompted by 30 days and 562 sessions with zero calls to either._
+
+_Previously revised: 2026-11-14 — §3: Codex (Sol) takes every offline piece of split work without being
 asked, on top of any subagent cap, up to its usage limit. Prompted by batches that ran on Claude
 subagents alone with Codex idle, after the owner had asked for it more than once._
 
