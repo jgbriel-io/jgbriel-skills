@@ -331,10 +331,10 @@ updates what is already there; `-n` prints the plan without running it.
 | Claude Code | `claude update` |
 | Marketplaces | `claude plugin marketplace update` for every entry in `plugins/known_marketplaces.json` |
 | Plugins | `claude plugin update` for every user-scope plugin, and `-s project` inside each project path in `installed_plugins.json` (skipped if the path is gone) |
-| `sonarqube` MCP | `docker pull mcp/sonarqube`, only if the image exists and docker is a local `unix://` socket |
+| `sonarqube` MCP | `docker pull mcp/sonarqube`, only if the image exists and docker is local (`unix://` socket, or `npipe://` on Windows) |
 | `serena` | `uv tool upgrade serena-agent` |
 | `codebase-memory-mcp` | `~/.local/bin/install.sh --skip-config`; skipped when it was installed from the release binary (bootstrap), which you reinstall by hand |
-| `ccstatusline` | `bun add -g ccstatusline@latest` |
+| `ccstatusline` | `npm i -g --prefix <its folder>` when it is an npm global (Windows), otherwise `bun add -g ccstatusline@latest` |
 
 It ends with the plugin versions that changed and the commands that failed.
 Anything not installed is skipped with the reason. Restart open sessions (or
@@ -356,6 +356,19 @@ Things learned on the first run:
   back; `read` with `IFS=$'\t'` merges empty fields; under `pipefail`,
   `diff ... | grep ... || echo none` prints `none` even when there is a diff;
   `sed | cut` buffers everything (use `sed -u` and cut inside `sed`).
+
+Things learned on the first Windows run (Git Bash):
+
+- **`jq.exe` ends every line with `\r`.** Every marketplace and plugin name then
+  carries it into `claude plugin update`; the script pipes `jq` through `tr -d '\r'`.
+- **serena only upgrades with every Claude session closed.** On Windows each
+  session's serena MCP holds its `.pyd` files open, so `uv tool upgrade` fails
+  with "access denied", and the failed attempt leaves the tool half-removed. Close
+  all sessions, run it from a plain terminal, and use
+  `uv tool install --reinstall serena-agent` if it reports a missing `RECORD`.
+- **ccstatusline lives where the statusLine runs it from.** With fnm, the default
+  `npm -g` prefix is fnm's, not the system Node's `%APPDATA%\npm` the statusLine
+  points at, so the script installs with `--prefix` the folder `ccstatusline` is in.
 
 ### Third-party skills
 

@@ -27,6 +27,8 @@ run_in() {
 
 has() { command -v "$1" >/dev/null 2>&1; }
 
+jq() { command jq "$@" | tr -d '\r'; }
+
 versions() {
   jq -r '.plugins | to_entries[] | .key as $k | .value[]
     | "\($k)  \(.scope)  \(.projectPath // "-" | sub("^'"$HOME"'"; "~"))  \(.version)"' \
@@ -68,7 +70,7 @@ main() {
     local host
     host=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)}
     case "$host" in
-      unix://*) run docker pull mcp/sonarqube ;;
+      unix://*|npipe://*) run docker pull mcp/sonarqube ;;
       *) echo "  skip docker pull: docker endpoint is not a local unix socket" ;;
     esac
   else
@@ -86,7 +88,10 @@ main() {
   else
     echo "  skip codebase-memory: no ~/.local/bin/install.sh (reinstall the release binary by hand)"
   fi
-  if has bun && has ccstatusline; then
+  local cs; cs=$(command -v ccstatusline 2>/dev/null)
+  if [ -n "$cs" ] && [ -d "${cs%/*}/node_modules/ccstatusline" ] && has npm; then
+    run npm i -g --prefix "${cs%/*}" ccstatusline@latest
+  elif has bun && has ccstatusline; then
     run bun add -g ccstatusline@latest
   else
     echo "  skip ccstatusline: bun or ccstatusline not installed"
