@@ -61,6 +61,29 @@ line and carry on — never turn the task into a language lesson.
   model. Downshifting a mechanical subagent to `haiku` is fine without asking
   (pure cost saving, no risk). Running a subagent on a tier ABOVE the session
   model: ask first.
+- Tell every subagent to write its report file first and fill it as it goes.
+  A subagent that dies on the rate limit mid-run otherwise leaves nothing.
+- Scratch output — reports, logs, PR/issue bodies, handover commands — goes
+  to the session scratchpad or the OS temp dir, and every subagent prompt
+  names that path. Never the repo, its parent folder or a worktree root; a
+  command for the user goes in the reply as a `! ` line, not a file.
+- A subagent's security finding is a claim, not a fact. Confirm it with
+  `git ls-files`, `git log -- <file>` and `git check-ignore` before repeating it.
+- **Codex takes every offline piece** (`codex exec`; the owner calls it **Sol**).
+  Whenever work is split — by the main session or by a subagent that spawns
+  others — each piece that needs neither the network nor a database goes to
+  Codex first, without being asked: code and its tests, a doc rewrite with the
+  facts inlined, checking a diff against acceptance criteria, applying review
+  findings, typecheck, unit tests, lint, read-only inventories and sweeps.
+  Claude subagents keep what needs the network or the database (`gh`, the push,
+  database and browser suites, the commit) and the review.
+  - Codex lanes are extra to any subagent cap, and run until Codex reports its
+    usage limit; then say so and let a Claude subagent take the offline pieces.
+  - It has no network: the prompt carries the issue text inline. Each lane gets
+    its own worktree and its own scratch folder.
+  - Nothing Codex wrote is verified until a Claude finisher has run it.
+  - A batch that runs on Claude subagents alone while Codex has quota is a miss.
+    Where `codex` is not installed, say so once and carry on.
 
 ## 4. Response style
 
@@ -146,22 +169,34 @@ One-time approval is **not** a blank check. Ask again in new context.
 - **`cloudflare` is a companion plugin, not part of this fleet's `skills/`.**
   Vendoring a copy here just goes stale between its releases and this repo's —
   see the fleet README's "Third-party skills" table for the pattern.
-- **MCP servers installed:** `serena` and `codebase-memory-mcp`, both at user
-  scope. They answer different questions and the difference decides which to
-  reach for:
+- **MCP servers installed:** `serena` and `socraticode`, both at user scope.
+  They answer different questions and the difference decides which to reach
+  for:
   - **`serena`** — symbol level, through a language server, about the file as it
     is **right now**: where a symbol is defined, who references it, and editing
     by symbol rather than by line range. Prefer it over `grep` for "where is X
     defined" and "what calls X" in a language it supports; `grep` stays right for
     a literal string, a config value, or a file it cannot parse.
-  - **`codebase-memory-mcp`** — graph level, over an **index that was already
-    built**: `search_graph`, `trace_path`, `query_graph`, fan-in/fan-out, impact
-    of a change, dead code. Prefer it for a question about shape across many
-    files, where opening each one would cost the session.
+  - **`socraticode`** — graph level, over an **index that was already built**:
+    `codebase_search`, `codebase_graph_query`, `codebase_impact`, `codebase_flow`
+    — hybrid semantic + BM25 search, dependency graph, symbol-level blast
+    radius. Prefer it for a question about shape across many files, where
+    opening each one would cost the session.
   - **When the two disagree, the LSP is right** — the graph can be stale by a
-    commit, serena reads the file on disk. `codebase-memory-mcp` is **Linux and
-    macOS only**; the release has no Windows build, so on Windows that half of
-    the pair is simply absent.
+    commit, serena reads the file on disk.
+  - **Infra (2026-09-22 swap, native, zero Docker):** Ollama runs natively
+    (CUDA, RTX 2060) with `qwen3-embedding:0.6b` (1024 dims) on port 11434;
+    Qdrant runs natively (`qdrant.exe`, no Docker — Windows ships an official
+    binary) on port 6333. Configured via `env` in `~/.claude/settings.json`:
+    `OLLAMA_MODE=external`, `OLLAMA_URL`, `EMBEDDING_MODEL`,
+    `EMBEDDING_DIMENSIONS`, `QDRANT_MODE=external`, `QDRANT_URL`. Ollama
+    autostarts on login (its installer's `Ollama.lnk` in the Startup folder);
+    Qdrant does not yet — start `qdrant.exe` manually after a reboot until
+    that's wired up. On Windows this replaces
+    `codebase-memory-mcp` (removed there — MCP entry, its 3 `cbm-*` hooks, and
+    both binary copies), which had no Windows build and forced Docker
+    containers with no GPU passthrough. The Ubuntu machine still runs
+    `codebase-memory-mcp`, installed by `bootstrap.mjs`.
 - `context-mode` reduces context consumption — follow its guidance for
   commands with long output (use `ctx_batch_execute`, `ctx_execute_file`).
   **Its MCP server sometimes fails to connect at session start.** When the
@@ -217,6 +252,14 @@ everything before it at the new higher rate.
 
 - At the break reminder (now 60 min interval / 90 min threshold), actually stop:
   run `/handoff` to checkpoint, then `/clear`. Don't dismiss it.
+- **A new task ends the session.** A new task is a request that does not use the
+  context already loaded. When one arrives, say so in one line and offer `/clear`
+  before starting; offer `/handoff` first only when something is still in flight.
+  If the user declines, carry on — this is an offer, never a refusal. Re-measured
+  2026-10-05 over 320 sessions: the 127 over 150 turns held 79% of `cache_read`,
+  and most were many unrelated requests piling up (median 19 prompts each). A
+  single long task (one prompt past 150 turns: 12 sessions, 15%) is not cut by
+  this rule; push its exploration into subagents instead.
 - Prefer several scoped sessions over one long one. A 300-turn session costs
   ~212k/turn; a 1000+ turn session costs ~498k/turn.
 - Keep bulk tool output out of the conversation — that is what inflates the
@@ -285,7 +328,7 @@ prefixed — a bare label name is a leftover, not a valid value.
 | `state:` | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, `blocked-by-module` | **exactly 1** on every open issue |
 | `type:` | `bug`, `enhancement`, `docs` | 0 or 1 |
 | `model:` | `opus`, `sonnet`, `haiku` | **exactly 1** on every open issue |
-| `domain:` | varies per repo | 0..n |
+| `domain:` | varies per repo — labels, or milestones where the repo opts in | 0..n labels, or **exactly 1** milestone |
 
 The first five `state:` values are the `triage` skill's canonical roles, one-to-one — that skill
 needs no translation layer here. Its `needs-triage → needs-info → …` transitions apply as written.
@@ -322,15 +365,22 @@ The sixth, `blocked-by-module`, sits outside that mapping — see below.
 - **Tier mismatch is a stop, not a switch.** Picking up an issue labelled above the session's
   current model: say so and wait, per §3 — never switch on your own. Working below it (Opus on a
   `model:haiku` issue) needs no ceremony.
-- **`domain:` is declared per repository**, in that repo's own `CLAUDE.md`, and only once it is
-  actually needed. A repo with no declared domains runs on the universal axes alone.
+- **`domain:` is declared per repository**, in that repo's own `CLAUDE.md` or `AGENTS.md`, and
+  only once it is actually needed. A repo with no declared domains runs on the universal axes alone.
+- **A repo may carry `domain:` as milestones instead of labels** — a milestone shows a progress bar
+  a label cannot. It opts in with the phrase `Domain axis: milestones` in that file, followed by the
+  list of milestone titles. There, every open issue belongs to **exactly one** milestone from that
+  list and no new issue gets a `domain:` label; the old `domain:` label definitions stay, so closed
+  issues keep their history. Every other repo keeps labels.
 
 ### Mechanics
 
 - **`to-issues` and `to-prd` provision what is missing.** Before publishing, create any absent
   label with `gh label create` (idempotent — ignore "already exists"): the universal axes above,
   and the `domain:` vocabulary from the repo's `CLAUDE.md`. A new repository needs no manual
-  setup; its first issue provisions it.
+  setup; its first issue provisions it. In a milestone repo they create no `domain:` label: a
+  missing declared milestone is created with `gh api repos/{owner}/{repo}/milestones -f
+  title="<title>"` (ignore "already_exists"), and the issue is published with `--milestone "<title>"`.
 - **Never invent a value** outside the table or the repo's declared `domain:` list. Renaming a
   label preserves its links; creating a near-duplicate silently splits them.
 - **Audit:** `D:\Projetos\projetos-pessoais\jgabriel-skills\scripts\audit-labels.sh` sweeps every
@@ -343,7 +393,27 @@ not listed here: this repo is public and those repos are not. The live list live
 
 ---
 
-_Last revised: 2026-09-16 — rewrote §12's first rule: UI testing is no longer the user's
+_Last revised: 2026-11-14 — §3: Codex (Sol) takes every offline piece of split work without being
+asked, on top of any subagent cap, up to its usage limit. Prompted by batches that ran on Claude
+subagents alone with Codex idle, after the owner had asked for it more than once._
+
+_Previously revised: 2026-10-19 — §3: scratch output lives in the session scratchpad or OS temp, never
+beside the repo, and commands for the user go in the reply. Prompted by hundreds of loose agent files
+and a row of sibling worktrees found in a project's parent folder._
+
+_Previously revised: 2026-10-05 — §11a: a new task ends the session, offered as `/clear` (plus `/handoff`
+only when work is in flight), with no turn cap. Prompted by re-measuring session cost: long sessions
+are mostly unrelated requests piling up, not one long task._
+
+_Previously revised: 2026-09-27 — §3: two subagent rules, report file written first and security findings
+confirmed with git before being repeated. Prompted by a fan-out where two subagents died on the rate
+limit leaving nothing, and one reported a committed secret that was gitignored and in no commit._
+
+_Previously revised: 2026-09-25 — §16's `domain:` axis may be milestones instead of labels, opted into per
+repository with `Domain axis: milestones`; exactly one milestone per open issue, old labels kept for
+closed-issue history. Prompted by a pipeline repo's decision._
+
+_Previously revised: 2026-09-16 — rewrote §12's first rule: UI testing is no longer the user's
 sole responsibility. Where a browser tier exists, a screen change carries a Playwright spec and
 Claude starts the local stack to run it; `tsc --noEmit` is explicitly not sign-off for a screen.
 Prompted by whitelabel-crm having shipped two modules of UI with no test that ever rendered a page

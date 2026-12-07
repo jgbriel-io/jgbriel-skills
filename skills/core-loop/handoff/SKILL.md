@@ -44,3 +44,12 @@ information. Throwaway test values are fine; say so explicitly when you include 
 
 If the user passed arguments, treat them as a description of what the next session will focus on and
 tailor the document accordingly.
+
+## Resume a handoff
+
+Before acting, list every version with `git log --all --oneline -- <handoffs dir>` and list every worktree with unpushed commits. The newest handoff may be on a feature branch or an unpushed commit. Check each claimed PR state, CI state and issue state with one command each before relying on them.
+
+## Next
+
+- resuming an approved implementation → `implement`
+- resuming PR delivery → `ship-pr`

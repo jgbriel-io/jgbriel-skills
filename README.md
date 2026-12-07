@@ -1,8 +1,9 @@
 # jgbriel-skills
 
-My entire **Claude Code** setup as an installable plugin: skills by category,
-slash commands, agents, hooks and the global behaviour rules. A new machine
-matches the old one in two commands.
+My entire **Claude Code** setup as an installable plugin: skills by category
+(the slash commands are skills too), agents, hooks and the global behaviour rules. A new machine
+matches the old one in two commands. Codex and Cursor read the same skills: see
+[Codex and Cursor](#codex-and-cursor).
 
 **Public repo.** Fork it, clone it, or take only what is useful.
 
@@ -19,18 +20,22 @@ jgbriel-skills/
 │   ├── plugin.json           # manifest: hooks + every skill path, declared one by one
 │   └── marketplace.json      # 1 plugin, source "./"
 │
-├── skills/<category>/<name>/SKILL.md     # one folder per category
-├── agents/*.md                           # subagents
-├── commands/*.md                         # slash commands
-├── hooks/*.mjs                           # wired by the manifest, not by settings.json
+├── skills/<category>/<name>/SKILL.md     # one folder per category; read by Claude Code, Codex, Cursor
+├── agents/*.md                           # subagents (Codex and Cursor copies are generated)
+├── hooks/*.mjs                           # the manifest wires the guard for Claude; link-agents.mjs merges it and inject-mode into Codex and Cursor
 │
 ├── scripts/
 │   ├── gen-inventory.py          # regenerates the inventories in this README and in STRUCTURE
 │   ├── check-doc-refs.py         # fails when the docs name a command or skill that is gone
 │   ├── cc-update.sh              # updates Claude Code, marketplaces, plugins and local MCPs
-│   ├── audit-sweep.py            # mechanical pass over skills, agents and commands
+│   ├── audit-sweep.py            # mechanical pass over skills and agents
+│   ├── link-agents.mjs           # wires Codex and Cursor on this machine to the fleet
+│   ├── gen-openai-yaml.mjs       # agents/openai.yaml beside every skill, for Codex
 │   ├── check-project-skills.sh   # finds a project skill shadowed by a personal one
 │   └── audit-labels.sh
+│
+├── AGENTS.md · CLAUDE.md         # maintainer rules for this repo (CLAUDE.md just imports AGENTS.md)
+├── .agents/compat.md             # what each agent reads, per component
 │
 ├── templates/                    # project templates, to copy into any repo
 │   ├── CONTEXT.template.md
@@ -55,27 +60,6 @@ discovered on its own.
 
 ### Claude Code (`claude/`)
 
-<!-- inventory:commands:start -->
-**14 slash commands:**
-
-| Command | Description |
-|---|---|
-| `/branch` | Creates a new branch from an up-to-date main/master and switches to it. |
-| `/commit` | Writes a Conventional Commits message from the staged diff. |
-| `/diff` | Summarized diff against a ref (branch, sha, HEAD~N). |
-| `/map` | Map of a directory — one line per file with its detected responsibility. |
-| `/review` | Code review of the current diff via the reviewer agent. |
-| `/scope` | Breaks a task into independent vertical slices — each slice demoable end-to-end. |
-| `/status` | Quick snapshot of repo state — branch, ahead/behind, staged, unstaged, untracked, last commit. |
-| `/sync` | Syncs the current branch with its remote — fetch, pull rebase, final status. |
-| `/tcc-revisar` | Academic review of a TCC chapter through the tcc-orientador agent. |
-| `/tcc-status` | Snapshot of SyncClass TCC progress — status of each chapter (1-10), what is pending, next steps. |
-| `/undo` | Undoes the last commit with a soft reset — keeps the changes staged, removes only the commit. |
-| `/where` | Locates where a symbol, function, class or string is defined and used. |
-| `/why` | Historical context for a line or range — git blame + log + the last commit that touched it. |
-| `/wip` | Quick WIP commit to save progress. |
-<!-- inventory:commands:end -->
-
 <!-- inventory:agents:start -->
 **4 agents** — they run in an isolated subagent:
 
@@ -93,7 +77,7 @@ discovered on its own.
 - `context-mode-cache-heal.mjs` — self-heals the context-mode plugin cache on `SessionStart`
 
 <!-- inventory:skills:start -->
-**78 skills**, across 12 category folders:
+**93 skills**, across 12 category folders:
 
 <details><summary><code>backend</code> — 6 skills</summary>
 
@@ -116,28 +100,40 @@ discovered on its own.
 | `resume-tailor` | Adapts the resume to a specific posting without inventing anything — reorders skills, rewrites bullets into the languag… |
 
 </details>
-<details><summary><code>core-loop</code> — 11 skills</summary>
+<details><summary><code>core-loop</code> — 23 skills</summary>
 
 | Skill | What it is for |
 |---|---|
+| `branch` | Creates a new branch from an up-to-date main/master and switches to it. |
 | `codebase-design` | Shared vocabulary for designing deep modules. |
 | `codebase-memory` | Use the codebase knowledge graph for structural code queries. |
+| `commit` | Writes a Conventional Commits message from the staged diff. |
 | `diagnose` | Diagnosis loop for hard bugs and performance regressions. |
+| `diff` | Summarized diff against a ref (branch, sha, HEAD~N). |
 | `discuss` | Develop an idea through structured discussion — one decision at a time, down a decision tree, until intent, audience, s… |
 | `domain-modeling` | Build and sharpen a project's domain model and ubiquitous language. |
 | `grill-me` | Grill the user relentlessly about a plan, decision or idea that already exists, working the design tree in rounds until… |
 | `handoff` | Compact the current conversation into a handoff document for another agent to pick up. |
 | `implement` | Implement planned work — a plan, PRD, issue or agreed task. |
+| `map` | Map of a directory — one line per file with its detected responsibility. |
 | `plan` | Produce an implementation plan — ordered steps, explicit dependencies, mechanical proofs, risks and exit criteria. |
 | `pr-acceptance` | Work a PR from either end — `accept` judges whether it delivers what was asked (issue/spec, description and discussions… |
 | `research` | Investigate a question or topic against primary sources and the repo's own history, then capture verified findings as a… |
+| `review` | Code review of the current diff via the reviewer agent. |
+| `scope` | Breaks a task into independent vertical slices — each slice demoable end-to-end. |
+| `status` | Quick snapshot of repo state — branch, ahead/behind, staged, unstaged, untracked, last commit. |
+| `sync` | Syncs the current branch with its remote — fetch, pull rebase, final status. |
+| `undo` | Undoes the last commit with a soft reset — keeps the changes staged, removes only the commit. |
+| `where` | Locates where a symbol, function, class or string is defined and used. |
+| `why` | Historical context for a line or range — git blame + log + the last commit that touched it. |
+| `wip` | Quick WIP commit to save progress. |
 
 </details>
 <details><summary><code>data</code> — 6 skills</summary>
 
 | Skill | What it is for |
 |---|---|
-| `backup-restore` | Explains backup strategy and restore testing for relational databases — full vs. |
+| `backup-restore` | Explains backup strategy and restore testing for relational databases — the daily encrypted off-provider dump, RPO/RTO,… |
 | `postgres-conventions` | Apply Postgres best practices — schema design, indexes, RLS policies, SQL queries, connection pooling. |
 | `query-performance` | Diagnoses slow SQL queries by reading execution plans and picking the right index strategy — composite, partial, coveri… |
 | `safe-migrations` | Explains zero-downtime schema migrations for relational databases — expand-contract pattern, batch data backfills, lock… |
@@ -149,7 +145,7 @@ discovered on its own.
 
 | Skill | What it is for |
 |---|---|
-| `docs-writing` | Technical documentation style guide for README, docs/, ADRs, JSDoc/TSDoc, and inline code comments. |
+| `docs-writing` | Technical documentation style guide and the docs/ layout — README, the docs/ tree (product, architecture, engineering, … |
 | `estimation` | Applies effort-estimation technique to any deliverable, technical or not — task decomposition, three-point estimation (… |
 | `incident-postmortem` | Runs a blameless incident postmortem — timeline with timestamps, impact, root cause (5 whys), and corrective actions wi… |
 | `proposta-comercial` | Turns a client briefing into a freelance commercial proposal — closed scope (included and excluded), deliverables, sche… |
@@ -159,20 +155,22 @@ discovered on its own.
 | `wish` | Capture, enrich and organise future ideas in a project's wishlist file, before they become tracked work. |
 
 </details>
-<details><summary><code>devops</code> — 11 skills</summary>
+<details><summary><code>devops</code> — 13 skills</summary>
 
 | Skill | What it is for |
 |---|---|
-| `ci-cd-pipeline` | Defines standard CI/CD pipeline stages (lint, type-check, test, build), dependency caching, running migrations in CI, a… |
+| `ci-cd-pipeline` | Defines the CI jobs (checks, tests, browser, sonar, mutation), where they run (self-hosted runner for private repos, Gi… |
 | `container-conventions` | Defines multi-stage Docker builds, minimal base images, non-root users, .dockerignore, layer cache ordering, and docker… |
-| `environment-config` | Environment-based configuration conventions — .env.example, startup-time env validation (fail fast, not mid-request), a… |
+| `environment-config` | Environment-based configuration conventions — .env.example, startup-time env validation (fail fast, not mid-request; t3… |
 | `error-tracking` | Apply production error tracking patterns — unhandled exception capture, contextual metadata, release/version tagging, t… |
 | `health-checks-metrics` | Apply health check (readiness vs. |
-| `project-deploy` | Deploys a project by following the runbook documented in the vault — a step-by-step checklist, confirmation before anyt… |
+| `land-prs` | Lands a backlog of open pull requests in conflict-aware rounds, minimizing expensive push and CI cycles. |
+| `project-deploy` | Deploys a project by following its runbook (docs/engineering/runbook.md in the repo) — a step-by-step checklist, confir… |
 | `resolving-merge-conflicts` | Resolves the conflicts of a merge or rebase already in progress — reads the original intent of each side before choosin… |
 | `rollback-runbook` | Defines a deploy-tool-agnostic rollback runbook — reverting a code deploy (blue-green/canary/previous artifact), why re… |
-| `setup-pre-commit` | Set up Husky pre-commit hooks with lint-staged (Prettier), type checking, and tests in the current repo. |
-| `stack-scaffold` | Scaffold a new project with the user's standard stack — React 18 + TypeScript + Tailwind + shadcn/ui, on Vite + Supabas… |
+| `setup-pre-commit` | Set up a repo's git hooks with Husky — lint-staged running Oxlint and Oxfmt plus a typecheck on pre-commit, the full te… |
+| `ship-pr` | Take one issue and branch through PR creation, review, CI and merge. |
+| `stack-scaffold` | Scaffold a new project on the user's default stack — a system (Bun + Turborepo, Next 16 on Cloudflare via OpenNext, an … |
 | `structured-logging` | Apply structured (JSON) logging practices — log levels, request/tenant correlation IDs, context propagation, and what m… |
 
 </details>
@@ -206,8 +204,8 @@ discovered on its own.
 | Skill | What it is for |
 |---|---|
 | `code-reviewer` | Stack-specific review checklist for React + TanStack Query + Supabase multi-tenant apps — hook architecture, RLS/tenant… |
-| `e2e-testing` | Guides writing reliable end-to-end tests — programmatic auth fixtures instead of UI login, per-run data isolation, acce… |
-| `integration-testing` | Guides writing integration tests against real dependencies — disposable containers for database/services instead of moc… |
+| `e2e-testing` | Guides writing reliable browser tests (Playwright, `.browser.ts`) — one spec per screen with an axe accessibility floor… |
+| `integration-testing` | Guides writing integration and API end-to-end tests against real dependencies — a disposable database instead of mocks … |
 | `tdd` | The red-green-refactor loop and what makes a test survive a refactor — behavior through the public interface, the seam … |
 
 </details>
@@ -223,7 +221,7 @@ discovered on its own.
 | `security-review-checklist` | An OWASP-style sweep of a PR or release — injection, XSS, SSRF, IDOR, CSRF, insecure deserialization — as an explicit c… |
 
 </details>
-<details><summary><code>tcc</code> — 6 skills</summary>
+<details><summary><code>tcc</code> — 8 skills</summary>
 
 | Skill | What it is for |
 |---|---|
@@ -233,16 +231,17 @@ discovered on its own.
 | `tcc-grill` | Academic interrogation of the SyncClass TCC — challenges hypotheses, methodology, scope, bibliographic gaps and the val… |
 | `tcc-rascunho` | Turns raw fragments into a formal TCC section, paragraph by paragraph, applying ABNT/FEPI norms, impersonal voice and c… |
 | `tcc-revisao-impessoal` | Final sweep of a TCC chapter looking for first person, academic clichés, informality, weak vocabulary, orphan citations… |
+| `tcc-revisar` | Academic review of a TCC chapter through the tcc-orientador agent. |
+| `tcc-status` | Snapshot of SyncClass TCC progress — status of each chapter (1-10), what is pending, next steps. |
 
 </details>
-<details><summary><code>vault</code> — 4 skills</summary>
+<details><summary><code>vault</code> — 3 skills</summary>
 
 | Skill | What it is for |
 |---|---|
 | `obsidian-vault` | Creates, searches and links notes in the personal Obsidian vault following the wiki conventions — folder structure, wik… |
 | `project-kickoff` | Orchestrates a project from scratch — idea to spec, design system and implementation plan — invoking each phase's skill… |
-| `project-planner` | Scaffolds a project's wiki pages in wiki/Projetos/ — index.md with frontmatter, subpage stubs and ADRs — from a directi… |
-| `project-sync` | Reads a project's `docs/` folder and creates or updates its pages under `wiki/Projetos/` in the Obsidian vault, mirrori… |
+| `project-planner` | Scaffolds a project's wiki pages in wiki/Projects/ — index.md with frontmatter, subpage stubs and ADRs — from a directi… |
 
 </details>
 <!-- inventory:skills:end -->
@@ -287,7 +286,7 @@ claude plugin marketplace add jgbriel-io/jgbriel-skills
 claude plugin install jgbriel-skills@jgbriel
 ```
 
-Skills, commands, agents and hooks arrive together and the hooks wire themselves —
+Skills, agents and hooks arrive together and the hooks wire themselves —
 there is nothing to copy into `~/.claude/` and no `settings.json` to edit by hand.
 
 To develop the skills, point the marketplace at the working copy itself:
@@ -300,6 +299,28 @@ A directory marketplace reads the tree directly, with no clone. The runtime is
 still a versioned copy: after editing, bump `version` in
 `.claude-plugin/plugin.json` and run `claude plugin update jgbriel-skills@jgbriel`.
 **Without the bump, update has nothing to install and the change never arrives.**
+
+### Codex and Cursor
+
+The skills are plain Agent Skills, so Codex and Cursor read the same folders. Per
+agent, pick one route: the plugin and the links together list every skill twice.
+
+```bash
+codex plugin marketplace add jgbriel-io/jgbriel-skills
+codex plugin add jgbriel-skills@jgbriel
+```
+
+From a clone, for Codex or Cursor, one script links the skills into
+`~/.agents/skills`, generates the subagents, the global rules and the MCP servers
+for both, and merges the dangerous-command guard into their hooks:
+
+```bash
+node scripts/link-agents.mjs --dry-run
+node scripts/link-agents.mjs
+```
+
+What each agent reads, per component, and what does not carry over:
+[.agents/compat.md](.agents/compat.md).
 
 ### Bootstrap
 

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Ship PR"
+  short_description: "Take one issue and branch through PR creation, review, CI and merge."

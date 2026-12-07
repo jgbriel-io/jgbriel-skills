@@ -299,3 +299,7 @@ from [lucasmonstrox/utevo-lux](https://github.com/lucasmonstrox/utevo-lux)'s
 `look`; the two-axis separation and its rationale from
 [Matt Pocock's `code-review`](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md).
 Defect hunting is delegated to Claude Code's built-in `/code-review`.
+
+## Next
+
+- PR judgment or review requests complete and shipping authorized → `ship-pr`

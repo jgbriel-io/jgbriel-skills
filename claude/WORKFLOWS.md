@@ -9,6 +9,26 @@ step consumes the output of the previous one.
 
 ---
 
+## Main line
+
+```
+discuss → research → to-prd → to-issues → triage → plan → implement → ship-pr → land-prs → handoff
+diagnose → tdd → implement
+```
+
+- `discuss` → `research`: confirmed brief and its open factual questions.
+- `research` → `to-prd`: findings document and evidence (or a sourced answer for a lookup).
+- `to-prd` → `to-issues`: published PRD.
+- `to-issues` → `triage`: implementation issues and their dependencies.
+- `triage` → `plan`: agent-ready issue and brief.
+- `plan` → `implement`: approved plan and verification criteria.
+- `implement` → `ship-pr`: verified diff and its issue.
+- `ship-pr` → `land-prs`: reviewed PR with checks and merge state.
+- `land-prs` → `handoff`: merged or pending PR outcomes.
+- `diagnose` → `tdd` → `implement`: demonstrated cause and regression scenario, then a test-driven slice.
+
+Inside `ship-pr`, `review` checks the diff before merge; `pr-acceptance` judges a PR against its requirements or resolves reviewer requests. Each hop is conditional on the work needing it and the required authorization.
+
 ## New work, undefined scope
 
 ```

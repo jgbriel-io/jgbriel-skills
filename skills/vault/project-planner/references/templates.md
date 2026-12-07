@@ -1,6 +1,6 @@
 # Templates — index.md and subpages
 
-Path: `wiki/Projetos/<nome>/index.md`
+Path: `wiki/Projects/<category>/<nome>/index.md`
 
 The templates below are written into the user's vault and stay in Portuguese —
 a Brazilian reader consumes them.
@@ -9,7 +9,7 @@ a Brazilian reader consumes them.
 
 ```yaml
 ---
-type: entity
+type: project
 title: "<Nome do Projeto>"
 aliases:
   - <Nome do Projeto>
@@ -20,7 +20,7 @@ tags:
   - <tag-de-stack-1>
   - <tag-de-stack-2>
 entity_type: repository
-status: <seed|developing|evergreen>
+status: <draft|current>
 related:
   - "[[Projetos]]"
 sources: []
@@ -28,9 +28,8 @@ sources: []
 ```
 
 Status mapping:
-- `seed` → idea only, no code yet
-- `developing` → under active development
-- `evergreen` → in production / stable
+- `draft` → idea only, no code yet
+- `current` → under development or in production
 
 ### Body of index.md (minimum level)
 
@@ -109,20 +108,20 @@ Replace the `## Decisões` table with wikilinks to the ADRs when any was created
 
 ## Step 3 — Create stub subpages
 
-Create only the subpages the user marked as relevant. Path: `wiki/Projetos/<nome>/<secao>/<Nome> - <Seção>.md`
+Create only the subpages the user marked as relevant. Path: `wiki/Projects/<category>/<nome>/<secao>/<Nome> - <Seção>.md`
 
 ### Subpage template
 
 ```yaml
 ---
-type: reference
+type: project
 title: "<Nome> — <Seção>"
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 tags:
   - project
   - <nome-kebab>
-status: seed
+status: draft
 related:
   - "[[<Nome do Projeto>]]"
 ---

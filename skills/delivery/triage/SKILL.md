@@ -110,3 +110,8 @@ Capture everything resolved during grill-me under "established so far" so the wo
 ## Resuming a previous session
 
 If prior triage notes exist on the issue or PR, read them, check whether the reporter has answered any outstanding questions, and present an updated picture before continuing. Don't re-ask resolved questions.
+
+## Next
+
+- issue ready for an agent and needs a plan → `plan`
+- confirmed bug needs diagnosis → `diagnose`

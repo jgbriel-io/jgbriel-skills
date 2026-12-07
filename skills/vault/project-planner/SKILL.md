@@ -1,6 +1,6 @@
 ---
 name: project-planner
-description: Scaffolds a project's wiki pages in wiki/Projetos/ — index.md with frontmatter, subpage stubs and ADRs — from a direction that is already settled, collecting any missing field first. Use when user says "documenta esse projeto", "cria página do projeto X", "novo projeto no wiki", or wants a project recorded in the vault. Thinking the idea through before it gets written is `discuss`; this is Phase 1 of project-kickoff; for projects with existing docs/ on disk use project-sync.
+description: Scaffolds a project's wiki pages in wiki/Projects/ — index.md with frontmatter, subpage stubs and ADRs — from a direction that is already settled, collecting any missing field first. Use when user says "documenta esse projeto", "cria página do projeto X", "novo projeto no wiki", or wants a project recorded in the vault. Thinking the idea through before it gets written is `discuss`; this is Phase 1 of project-kickoff; a project whose repo already has docs/ gets only an index.md and a junction to them (project-kickoff phase 5).
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 disable-model-invocation: true
 ---
@@ -8,7 +8,7 @@ disable-model-invocation: true
 # project-planner
 
 Interview the user about a new project and create its wiki pages under
-`wiki/Projetos/`, following the vault's conventions.
+`wiki/Projects/<category>/`, following the vault's conventions.
 
 ## When to use
 
@@ -16,7 +16,8 @@ Interview the user about a new project and create its wiki pages under
 - The user wants the wiki structure for a project nobody has written up yet
 - The user says "vamos planejar X", "tenho ideia de Y", "cria projeto Z no wiki"
 
-Not for a project that already has `docs/` on disk — that is `project-sync`.
+Not for a project that already has `docs/` in its repo: its vault folder is an
+`index.md` plus a junction to that `docs/`, never pages copied from it.
 
 ---
 
@@ -54,13 +55,13 @@ turn. An idea still too raw to become a page goes to `discuss` first.
 3. **Stack** — ask or suggest layer by layer (frontend, backend, database,
    infrastructure). Offer a common stack for that kind of project when the user
    does not know.
-4. **Status** — no code yet (`seed`), under development (`developing`), in
-   production (`evergreen`).
+4. **Status** — no code yet (`draft`), under development or in production
+   (`current`).
 5. **Subpages** — propose the ones that make sense and confirm.
 6. **Docs or repo on disk?** — ask only when it looks like a project already
    underway. If a folder exists (or is planned) in the projects folder on disk,
-   record the path in the frontmatter's `sources:` — that is what `project-sync`
-   reads later.
+   record the path in the frontmatter's `sources:`. Once the repo has `docs/`,
+   the vault reaches it through a junction instead of these stubs.
 7. **Out of scope (v1)** — what the project will NOT do in its first version.
    Suggest two or three candidates from the goal (integrations, mobile, an admin
    panel, multi-tenancy) and confirm. This is a required deliverable of
@@ -84,7 +85,7 @@ Resumo antes de criar:
 **Nome**: <name>
 **Objetivo**: <sentence>
 **Stack**: Frontend: X · Backend: Y · Banco: Z · Infra: W
-**Status**: seed
+**Status**: draft
 **Subpáginas**: Arquitetura · Backend · Frontend · Database
 **Fora do escopo (v1)**: A · B · C
 [full level] **Domínios**: ... **Papéis de usuário**: ... **Decisões a virar ADR**: ...
@@ -109,14 +110,14 @@ After writing the files, list them:
 
 ```
 Criado:
-- wiki/Projetos/<name>/index.md
-- wiki/Projetos/<name>/architecture/<Name> - Arquitetura.md
-- [if any] wiki/Projetos/<name>/architecture/<Name> - ADR-001-slug.md
+- wiki/Projects/<category>/<name>/index.md
+- wiki/Projects/<category>/<name>/architecture/<Name> - Arquitetura.md
+- [if any] wiki/Projects/<category>/<name>/architecture/<Name> - ADR-001-slug.md
 - ...
 
 Próximos passos:
 - Preencher seções marcadas com > [!gap]
-- Se tiver docs no disco, rodar project-sync pra enriquecer
+- Quando o repo tiver `docs/`, ligar a pasta do vault a ele por junction
 - [if it did not come from a brief] Fechar a direção: /discuss · ou pressionar o que já existe: /grill-me
 - Fluxo completo (spec → design → implementação): project-kickoff — esta skill foi a Fase 1
 ```

@@ -179,4 +179,9 @@ Confirming costs the user attention, so spend it where being wrong is expensive.
 
 The confirmed brief stays in the conversation. Keep hypotheses labeled; do not invent priority, urgency or approved scope.
 
-Recommend `research` for open factual questions and `plan` when the direction is supported and ready for implementation planning. If another skill is not installed, the brief must still support continuation. Do not create documentation files, install skills or invoke the next stage automatically.
+If another skill is not installed, the brief must still support continuation. Do not create documentation files, install skills or invoke the next stage automatically.
+
+## Next
+
+- confirmed brief needs factual evidence → `research`
+- direction supported and ready for a product specification → `to-prd`

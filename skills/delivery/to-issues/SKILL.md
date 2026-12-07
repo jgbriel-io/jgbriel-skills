@@ -96,3 +96,8 @@ Avoid specific file paths or code snippets — they go stale fast. Exception: if
 
 Or "None - can start immediately" if no blockers.
 </issue-template>
+
+## Next
+
+- issues need evaluation or state updates → `triage`
+- an issue is ready for an implementation plan → `plan`

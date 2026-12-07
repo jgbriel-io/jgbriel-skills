@@ -1,6 +1,6 @@
 ---
 name: obsidian-vault
-description: Creates, searches and links notes in the personal Obsidian vault following the wiki conventions — folder structure, wikilinks by path, alias rules, orphan-link checks. Use when the user says "salva no vault", "anota no Obsidian", "cria nota na wiki", "adiciona no vault", from any project or directory. A whole project's documentation is project-sync.
+description: Creates, searches and links notes in the personal Obsidian vault following the wiki conventions — folder structure, wikilinks by path, alias rules, orphan-link checks. Use when the user says "salva no vault", "anota no Obsidian", "cria nota na wiki", "adiciona no vault", from any project or directory. A project's own documentation lives in its repo's docs/ and reaches the vault through a junction, never as copied pages.
 allowed-tools: Read, Write, Edit, Glob, Grep
 ---
 
@@ -19,11 +19,17 @@ on every other machine, and this skill does nothing useful without the vault
 mounted. Say so and stop, instead of writing notes somewhere else.
 
 Inside it, `WIKI.md` is the real root and is never touched. Everything else lives
-under `wiki/<domain>/`, one folder per domain (learning, clients, college,
-personal, projects, tools).
+under `wiki/<domain>/`. The domains and which content goes where are in the vault's
+own `AGENTS.md` (vault root), section "Roteamento de conteúdo": find that heading and
+read only that section before writing, and follow its fallback when no row fits.
+It is the single source; no copy of the domain list lives here.
 
 **Never create `.md` files at the vault root.** Every new page goes inside
-`wiki/<domain>/`. If no domain fits, ask the user which one to use.
+`wiki/<domain>/`.
+
+From a session in another repo, write to the vault only when the user asked for
+it in so many words ("salva no vault"). Something worth keeping that came up on
+its own is mentioned, not written.
 
 ## Wikilinks
 
@@ -31,7 +37,7 @@ Links **never resolve by alias** in this vault — only by file name or path.
 A link pointing at an alias renders dark and creates an empty ghost file when
 clicked. Therefore:
 
-- Link by path: `[[wiki/Projetos/X/index|Display Text]]` or by exact file name `[[File Name]]`
+- Link by path: `[[wiki/Projects/<category>/X/index|Display Text]]` or by exact file name `[[File Name]]`
 - Frontmatter `aliases:` are for search/identification only, never for linking
 - Inside markdown tables, escape the display pipe: `[[path\|Text]]` — a raw `|`
   splits the cell and breaks both link and table
@@ -55,16 +61,20 @@ duplicated alias, fix the page that carries the wrong one.
 
 ## New page frontmatter
 
+`type:` and `status:` take only the values listed in the vault's own
+`AGENTS.md` (vault root), section "Frontmatter obrigatório", which also says which type
+fits which page. Read it before writing; no copy of the lists lives here.
+
 ```yaml
 ---
-type: reference        # or entity, concept
+type: reference
 title: "Page Title"
 aliases:
   - Page Title
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 tags: [domain, topic]
-status: evergreen      # or seedling, budding
+status: current
 related:
   - "[[wiki/<domain>/index|Parent]]"
 ---

@@ -5,7 +5,9 @@ argument-hint: <plan, PRD, issue or task> [scope notes]
 disable-model-invocation: true
 ---
 
-Implement: `$ARGUMENTS`
+Implement: `<arguments>`
+
+The arguments are whatever the user typed after the skill name; this text calls them `<arguments>`.
 
 ## 0. Gate — resolve the target before touching anything
 
@@ -33,6 +35,21 @@ Before writing anything, find out whether the work exists. Search for the centra
 - **Build the re-test list now**: for every symbol you will *change* (not merely call), find its callers. That list is the verification scope in §4, and it is much cheaper to collect now than to reconstruct later.
 - **A shared contract is additive-first.** A schema, type or signature consumed by more than one caller changes by adding an optional field, not by breaking a live consumer. If a breaking change is genuinely required, that's a decision to surface, not to make silently.
 - `git log` the area you're about to touch. Recent work there tells you what not to collide with.
+
+## 2a. Split — offline pieces go to Codex
+
+When the work has more than one independent piece, propose the split **before** building: list each piece, whether it needs the network or a database, and who takes it. Every piece that needs neither goes to Codex (`codex exec`) first, unasked: code and its tests, doc rewrites with the facts inlined, checking a diff against criteria, lint and typecheck sweeps. Claude keeps what needs the network or the database (`gh`, installs, DB and browser suites, the push), the commits and the review. If `codex` is not installed, say so once and carry on.
+
+- **One lane, one worktree, one scratch folder.** Shared folders cross-wire reports and bodies between lanes. Respect the machine's lane cap if the project records one.
+- **The prompt carries everything.** Codex has no network: inline the issue body and acceptance criteria, name the rule files to read first, and give each lane distinct numbers for anything that collides (decisions, migrations).
+- **Narrow passes.** A broad brief makes Codex stop after the first chunk, or only audit. One pass at a time ("API and decisions", then "UI and browser spec"), each ending on "keep going until <check> returns nothing".
+- **Chained passes.** Codex stops after roughly 50–75k tokens whatever the brief. Each pass reads the previous report, implements one narrow slice and writes a new report. An inventory-only pass fails: demand “code from the first minute” and cap reading to the path rule and closest existing module.
+- **Hand-made worktree setup.** Before the finisher runs database or browser suites or commits, provide what the project's worktree tool normally sets up: ignored environment files, a port slot if allocated, and installed Git hooks.
+- **Rulings.** Answer a lane's open question in the next pass's brief using repository precedent first. Escalate only a genuine product or security decision to the human.
+- **Report file first**, filled as it goes, in the lane's scratch folder. A lane that dies leaves a record.
+- **Invocation:** `codex exec -s workspace-write --add-dir <scratch> -C <worktree> "<prompt>" < /dev/null`. Without the closed stdin it can hang. A working directory that is not a git repo also needs `--skip-git-repo-check`.
+- **Codex cannot commit** when the worktree's `.git` lives outside its sandbox. Commit its work yourself, with hooks.
+- **Nothing a lane wrote is verified until Claude has run it**: diff the lane (including files it was told not to touch), run the suites it could not, then commit.
 
 ## 3. Implement — thin vertical slices
 
@@ -72,3 +89,8 @@ Non-negotiable:
 3. A decision made while implementing that outlives this task → write it down where the project keeps decisions, and say you did.
 4. **Propose the commit; don't create it unasked.** An explicit "implement this" authorises the work, not the commit — and never a push.
 5. Summarise per surface: what was built, what was deliberately left out and where that's recorded, the verification result, and anything the reviewer flagged.
+
+## Next
+
+- verified diff ready for an authorized PR → `ship-pr`
+- a defect needs investigation → `diagnose`
