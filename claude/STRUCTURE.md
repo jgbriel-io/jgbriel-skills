@@ -380,6 +380,7 @@ function, `file.file_path` is a `FilePath`, not a `pathlib.Path`: calling
 | Script | What it does |
 |---|---|
 | `bootstrap.mjs` | Installs the whole setup on a fresh machine — plugins, uv, serena, cocoindex, the codebase-memory MCP and serena's hooks. Idempotent; `--dry-run` prints the plan |
+| `cc-update.sh` | Updates what bootstrap installed: Claude Code, every marketplace and plugin (user and project scope), the local MCPs and ccstatusline. Skips what is not installed; `-n` prints the plan |
 | `test_bootstrap.mjs` | Covers the bootstrap's per-platform asset names and the hook merge |
 | `test_guard_bash.mjs` | Covers what `guard-dangerous-bash.mjs` blocks and what it must stop blocking |
 | `gen-inventory.py` | Regenerates the tables in this file and in the README. `--check` fails when they are stale |

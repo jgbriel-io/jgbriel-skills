@@ -31,6 +31,7 @@ EXTERNAL = {
     "code-review", "simplify", "security-review", "init", "model", "config",
     "update-config", "fewer-permission-prompts", "skills", "plugin", "help",
     "compact", "clear", "resume", "agents", "hooks", "memory", "loop", "schedule",
+    "reload-plugins",
     # third-party plugins
     "caveman", "ctx-stats", "ctx-doctor", "ctx-upgrade", "ctx-purge", "ctx-index",
     "ctx-search", "ctx-insight", "ponytail", "ponytail-review", "ponytail-audit",
