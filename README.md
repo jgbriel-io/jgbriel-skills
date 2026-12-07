@@ -27,6 +27,7 @@ jgbriel-skills/
 ├── scripts/
 │   ├── gen-inventory.py          # regenerates the inventories in this README and in STRUCTURE
 │   ├── check-doc-refs.py         # fails when the docs name a command or skill that is gone
+│   ├── cc-update.sh              # updates Claude Code, marketplaces, plugins and local MCPs
 │   ├── audit-sweep.py            # mechanical pass over skills, agents and commands
 │   ├── check-project-skills.sh   # finds a project skill shadowed by a personal one
 │   └── audit-labels.sh
@@ -319,6 +320,42 @@ two scripts drift the moment one is edited.
 Every step is idempotent: it checks before it installs, and the hook merge adds
 only entries whose command is not already in the file, so nothing is duplicated
 and an unrelated hook is left alone.
+
+### Update
+
+Bootstrap installs what is missing but upgrades nothing. `scripts/cc-update.sh`
+updates what is already there; `-n` prints the plan without running it.
+
+| Step | What it does |
+|---|---|
+| Claude Code | `claude update` |
+| Marketplaces | `claude plugin marketplace update` for every entry in `plugins/known_marketplaces.json` |
+| Plugins | `claude plugin update` for every user-scope plugin, and `-s project` inside each project path in `installed_plugins.json` (skipped if the path is gone) |
+| `sonarqube` MCP | `docker pull mcp/sonarqube`, only if the image exists and docker is a local `unix://` socket |
+| `serena` | `uv tool upgrade serena-agent` |
+| `codebase-memory-mcp` | `~/.local/bin/install.sh --skip-config`; skipped when it was installed from the release binary (bootstrap), which you reinstall by hand |
+| `ccstatusline` | `bun add -g ccstatusline@latest` |
+
+It ends with the plugin versions that changed and the commands that failed.
+Anything not installed is skipped with the reason. Restart open sessions (or
+`/reload-plugins`) afterwards.
+
+Things learned on the first run:
+
+- **Third-party marketplaces do not update themselves.** Only a marketplace with
+  `autoUpdate` does; the rest stayed at their install version for months.
+- **`codebase-memory-mcp update -y` does not update.** It only tells you to run
+  `install.sh`, and `install.sh` without `--skip-config` reconfigures every agent,
+  Claude's config included.
+- **`installed_plugins.json` keys by project path.** Moving or renaming a project
+  folder leaves the old entry behind; clean it with `jq` or the plugin shows up
+  twice, one at a stale version.
+- **A major bump can rename MCP tools.** Any hook or permission matcher that names
+  them (`mcp__plugin_context-mode_...`) needs a check after each major.
+- **Bash traps hit while writing it:** in bash 5.2 `${d/#$HOME/~}` expands the `~`
+  back; `read` with `IFS=$'\t'` merges empty fields; under `pipefail`,
+  `diff ... | grep ... || echo none` prints `none` even when there is a diff;
+  `sed | cut` buffers everything (use `sed -u` and cut inside `sed`).
 
 ### Third-party skills
 
