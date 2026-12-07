@@ -62,6 +62,15 @@ main() {
   done < <(jq -r '.plugins | to_entries[] | .key as $k | .value[]
       | select(.scope == "project") | "\(.projectPath)\t\($k)"' "$P/installed_plugins.json")
 
+  echo "== Always-load socraticode"
+  for f in "$P"/cache/socraticode/socraticode/*/.claude-plugin/mcp.json; do
+    [ -f "$f" ] || { echo "  skip: socraticode plugin not installed"; continue; }
+    echo "+ alwaysLoad in $f"
+    [ "$DRY" = 1 ] && continue
+    jq '.mcpServers.socraticode.alwaysLoad = true' "$f" > "$f.tmp" && mv "$f.tmp" "$f" \
+      || FAIL+=("alwaysLoad $f")
+  done
+
   echo "== MCP servers"
   # sonarqube MCP runs the mcp/sonarqube image; pull only if it is already
   # there, and only on a local docker (unix socket: default and rootless

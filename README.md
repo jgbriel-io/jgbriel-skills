@@ -331,6 +331,7 @@ updates what is already there; `-n` prints the plan without running it.
 | Claude Code | `claude update` |
 | Marketplaces | `claude plugin marketplace update` for every entry in `plugins/known_marketplaces.json` |
 | Plugins | `claude plugin update` for every user-scope plugin, and `-s project` inside each project path in `installed_plugins.json` (skipped if the path is gone) |
+| `socraticode` | sets `alwaysLoad: true` in the plugin's `mcp.json` again, since each plugin update overwrites it (serena's flag lives in `.claude.json` and survives) |
 | `sonarqube` MCP | `docker pull mcp/sonarqube`, only if the image exists and docker is local (`unix://` socket, or `npipe://` on Windows) |
 | `serena` | `uv tool upgrade serena-agent` |
 | `codebase-memory-mcp` | `~/.local/bin/install.sh --skip-config`; skipped when it was installed from the release binary (bootstrap), which you reinstall by hand |
