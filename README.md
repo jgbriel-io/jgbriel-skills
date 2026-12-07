@@ -321,6 +321,47 @@ node scripts/link-agents.mjs
 What each agent reads, per component, and what does not carry over:
 [.agents/compat.md](.agents/compat.md).
 
+#### Codex as a worker for Claude Code
+
+Claude hands every offline piece of split work to Codex (global `CLAUDE.md` §3)
+by running `codex exec` in the background, one lane per worktree. The runbook
+(invocation, reading the result, the usage-limit stop, what Codex cannot do) is
+[`implement` §2a](skills/core-loop/implement/SKILL.md). Setting a machine up:
+
+1. **Install.**
+
+   | System | Command |
+   |---|---|
+   | Ubuntu | `curl -fsSL https://chatgpt.com/codex/install.sh \| sh`, or `npm install -g @openai/codex` |
+   | Windows 11 | `npm install -g @openai/codex`, from the Node whose global folder is on `PATH` |
+
+   With fnm on Windows, `npm -g` installs under fnm's prefix, not under the
+   system Node's `%APPDATA%\npm`; check that `command -v codex` in Git Bash
+   resolves to the copy you just installed. Inside WSL, a `codex` on `PATH`
+   can be the Windows npm shim, which fails with `node: not found`; install
+   it inside the distro.
+2. **Sign in.** `codex login` uses the ChatGPT plan, and `codex exec` reuses it.
+   On a machine with no browser: `codex login --device-auth` (device-code
+   login must be enabled in ChatGPT's security settings), or copy
+   `~/.codex/auth.json` from a machine that is signed in. For a single run on
+   an API key: `CODEX_API_KEY=<key> codex exec ...`. Check with
+   `codex login status`.
+3. **Wire it to the fleet.** `node scripts/link-agents.mjs` (above), so a lane
+   reads the same global rules and skills as Claude.
+4. **Windows sandbox.** The native sandbox is the default. This machine runs
+   `[windows] sandbox = "elevated"` in `~/.codex/config.toml`, and
+   `-s workspace-write` worked with no further step. `[features] prefer_mxc = true`
+   opts into the newer MXC sandbox on Windows 11 build 26100.9278 / 26200.9278
+   or later.
+5. **Smoke test**, from any folder:
+
+   ```bash
+   codex exec -s read-only --skip-git-repo-check --ephemeral -o /tmp/pong.txt \
+     "Reply with exactly the word PONG." < /dev/null && cat /tmp/pong.txt
+   ```
+
+   It should print `PONG`. Even this empty run spends about 34k input tokens of instructions.
+
 ### Bootstrap
 
 `scripts/bootstrap.mjs` takes a machine from "Claude Code installed" to this whole

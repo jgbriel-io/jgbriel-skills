@@ -47,8 +47,18 @@ When the work has more than one independent piece, propose the split **before** 
 - **Hand-made worktree setup.** Before the finisher runs database or browser suites or commits, provide what the project's worktree tool normally sets up: ignored environment files, a port slot if allocated, and installed Git hooks.
 - **Rulings.** Answer a lane's open question in the next pass's brief using repository precedent first. Escalate only a genuine product or security decision to the human.
 - **Report file first**, filled as it goes, in the lane's scratch folder. A lane that dies leaves a record.
-- **Invocation:** `codex exec -s workspace-write --add-dir <scratch> -C <worktree> "<prompt>" < /dev/null`. Without the closed stdin it can hang. A working directory that is not a git repo also needs `--skip-git-repo-check`.
-- **Codex cannot commit** when the worktree's `.git` lives outside its sandbox. Commit its work yourself, with hooks.
+- **Invocation.** Write the prompt to `<scratch>/prompt.md`, then launch the lane detached (it outlives any foreground timeout) and wait for it to exit:
+
+  ```bash
+  codex exec -s workspace-write --add-dir "<scratch>" -C "<worktree>" --json -o "<scratch>/last.md" \
+    - < "<scratch>/prompt.md" > "<scratch>/events.jsonl" 2> "<scratch>/stderr.txt"
+  ```
+
+  `-` reads the prompt from the file on stdin: no command-line length limit, and no hang on an open stdin. Quote every path and write it with forward slashes; Git Bash eats unquoted backslashes. Research and review lanes use `-s read-only`. A directory that is not a git repo also needs `--skip-git-repo-check`. Never `--dangerously-bypass-approvals-and-sandbox`.
+- **Reading the result.** `last.md` holds the final message; `events.jsonl` holds one JSON event per line, `turn.completed` carrying token usage. A lane failed when the exit code is non-zero or a `turn.failed` event appears. A top-level `error` event alone is not a failure: Codex retries after it.
+- **Usage limit.** When the `turn.failed` message names a usage limit, depleted credits or a spend cap (`usage_limit_reached`, "You've hit your usage limit", `*_credits_depleted`), stop launching lanes, say so, and hand the remaining offline pieces to Claude subagents. Read only that message, never grep the whole stream: a lane that read docs containing the phrase would trip it. Codex can also switch model silently "due to usage limits" without failing, so a lane whose quality matters reports the model it ran on.
+- **Codex cannot commit.** Its sandbox keeps `.git` read-only even when `.git` sits inside the workspace, and `.agents/` too. Commit its work yourself, with hooks; a change under `.agents/` is yours to make.
+- **Cost floor.** Each run spends about 34k input tokens on instructions before any work. Few substantial lanes, not many tiny ones.
 - **Nothing a lane wrote is verified until Claude has run it**: diff the lane (including files it was told not to touch), run the suites it could not, then commit.
 
 ## 3. Implement — thin vertical slices
