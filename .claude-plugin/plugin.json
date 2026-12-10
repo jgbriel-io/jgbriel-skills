@@ -1,6 +1,6 @@
 {
   "name": "jgbriel-skills",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "description": "The complete Claude Code fleet — skills, agents and hooks: the work loop, per-stack conventions, security, DevOps, the TCC and personal tooling.",
   "author": {
     "name": "João Gabriel",
@@ -105,6 +105,7 @@
     "./skills/devops/structured-logging",
     "./skills/frontend/accessibility-audit",
     "./skills/frontend/client-state-management",
+    "./skills/frontend/design-md-library",
     "./skills/frontend/error-ux",
     "./skills/frontend/forms-validation",
     "./skills/frontend/frontend-conventions",

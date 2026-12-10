@@ -77,7 +77,7 @@ discovered on its own.
 - `context-mode-cache-heal.mjs` — self-heals the context-mode plugin cache on `SessionStart`
 
 <!-- inventory:skills:start -->
-**93 skills**, across 12 category folders:
+**94 skills**, across 12 category folders:
 
 <details><summary><code>backend</code> — 6 skills</summary>
 
@@ -174,12 +174,13 @@ discovered on its own.
 | `structured-logging` | Apply structured (JSON) logging practices — log levels, request/tenant correlation IDs, context propagation, and what m… |
 
 </details>
-<details><summary><code>frontend</code> — 9 skills</summary>
+<details><summary><code>frontend</code> — 10 skills</summary>
 
 | Skill | What it is for |
 |---|---|
 | `accessibility-audit` | Guides accessibility (a11y) auditing — automated tooling (axe-core) wired into CI as a floor not a substitute for manua… |
 | `client-state-management` | Defines the boundary between server state, local UI state, and URL state as an architecture decision independent of sta… |
+| `design-md-library` | Sources a ready-made brand DESIGN.md from VoltAgent/awesome-design-md (134 analysed design systems such as Linear, Stri… |
 | `error-ux` | Defines client-side error handling — render error boundaries that isolate failure without crashing the whole tree, the … |
 | `forms-validation` | Defines form validation as a single schema shared between client and server, with Brazilian document masks (CPF, CNPJ, … |
 | `frontend-conventions` | Conventions for WRITING new frontend code — component structure and extraction, page files that only compose components… |
