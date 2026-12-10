@@ -242,16 +242,29 @@ One-time approval is **not** a blank check. Ask again in new context.
   one item per step, one `in_progress` at a time, mark `completed` immediately
   rather than in a batch. Don't invent items — only what the request covers.
   **Do not call a task tool that isn't in the current toolset** — check first.
-- **Default execution method:** for a multi-step task no specific skill covers,
-  follow the `fable-method` loop (classify → define done → gather evidence →
-  act surgically → verify by observation → report outcome-first). Its
-  triviality gate applies: an obvious ≤10-line change in 1 file skips the loop.
-- **The four named lines are not part of that conditional.** INTENT (behaviour
-  changed), AUTH (irreversible or outward-facing action), TWINS (a defect was
-  fixed) and PENDING (a prescribed follow-up deliberately not taken) fire
-  **whenever their trigger condition is met — in every task, including one a
-  skill already covers, and including one the triviality gate exempted from the
-  loop.** A skill covering the work does not displace them: `diagnose` owns
+- **Verify before claiming done.** No statement that work is done, fixed,
+  passing or working without evidence produced in this turn: name the command
+  that proves the claim, run it in full, read the output and the exit code,
+  then state the claim with that evidence, or the real state when it fails.
+
+  | Claim | Needs | Not enough |
+  |---|---|---|
+  | Tests pass | the run, 0 failures | an earlier run, "should pass" |
+  | Builds, typechecks | the command, exit 0 | lint passing |
+  | Bug fixed | the original symptom re-run, now gone | the code changed |
+  | Regression test works | it fails with the fix reverted, passes with it | it passes once |
+  | Subagent or Codex finished | its diff read, its checks re-run | its report |
+  | Requirements met | each acceptance item checked off | tests passing |
+  | Screen works | a browser drove it (§12) | `tsc --noEmit` |
+
+  What could not be run is reported as unverified, by name, never rounded up
+  to done. "Should", "probably" or "looks right" in a completion claim means
+  the check was skipped. Small does not exempt: it applies to a one-line change.
+- **The four named lines fire on their trigger, in every task.** INTENT
+  (behaviour changed), AUTH (irreversible or outward-facing action), TWINS (a
+  defect was fixed) and PENDING (a prescribed follow-up deliberately not taken)
+  apply **whenever their trigger condition is met, including in a task a skill
+  already covers.** A skill covering the work does not displace them: `diagnose` owns
   debugging, but a fix it produces still owes TWINS. Small does not exempt
   either — a two-line change that deletes data still owes AUTH, and a one-line
   fix can still have twins elsewhere. They reinforce rules 6 and 7 above and
@@ -407,7 +420,11 @@ not listed here: this repo is public and those repos are not. The live list live
 
 ---
 
-_Last revised: 2026-12-07 — §9: serena and socraticode are mandatory in a code repository, with
+_Last revised: 2026-12-10 — §11: "verify before claiming done" (adapted from obra/superpowers'
+`verification-before-completion`, MIT) replaces the default `fable-method` loop, which left the
+fleet on 2026-09-22 while this file still pointed at it. The four named lines stay, now standalone._
+
+_Previously revised: 2026-12-07 — §9: serena and socraticode are mandatory in a code repository, with
 `alwaysLoad` so their tools skip ToolSearch, and a socraticode index check at session start.
 Prompted by 30 days and 562 sessions with zero calls to either._
 
