@@ -28,7 +28,7 @@ for repo in $REPOS; do
                  in_list "${l#type:}" "$TYPES" || { echo "  #$number  valor invalido: $l"; violations=$((violations+1)); } ;;
         model:*) nmodel=$((nmodel+1))
                  in_list "${l#model:}" "$MODELS" || { echo "  #$number  valor invalido: $l"; violations=$((violations+1)); } ;;
-        domain:*) ;;
+        domain:*|sprint:*) ;;
         *) echo "  #$number  sem prefixo conhecido: $l"; violations=$((violations+1)) ;;
       esac
     done
@@ -40,7 +40,8 @@ for repo in $REPOS; do
 
   for l in $(gh label list -R "$repo" --limit 200 --json name --jq '.[].name'); do
     case "$l" in
-      state:*|type:*|model:*|domain:*) ;;
+      state:*|type:*|model:*|domain:*|sprint:*) ;;
+      dependencies|github_actions|javascript) ;;
       *) echo "  label fora da taxonomia: $l"; violations=$((violations+1)) ;;
     esac
   done
