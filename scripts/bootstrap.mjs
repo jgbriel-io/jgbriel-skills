@@ -17,7 +17,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync } from "node:fs";
 import { homedir, platform, arch, tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DRY = process.argv.includes("--dry-run");
 const WIN = platform() === "win32";
@@ -111,6 +111,10 @@ export const SERENA_HOOKS = (bin) => ({
     { matcher: "mcp__serena__*", command: `${bin} auto-approve --client=claude-code` },
   ],
   SessionEnd: [{ matcher: "", command: `${bin} cleanup --client=claude-code` }],
+});
+
+export const TIER_HOOK = (node, script) => ({
+  PreToolUse: [{ matcher: "Agent|Task|Bash", command: `"${node}" "${script}"` }],
 });
 
 /**
@@ -287,6 +291,21 @@ async function main() {
     } catch (e) {
       say("serena hooks", "fail", e.message);
     }
+  }
+
+  try {
+    const script = fileURLToPath(new URL("../hooks/require-subagent-tier.mjs", import.meta.url)).replaceAll("\\", "/");
+    const settings = existsSync(SETTINGS) ? JSON.parse(readFileSync(SETTINGS, "utf8")) : {};
+    const added = mergeHooks(settings, TIER_HOOK(process.execPath.replaceAll("\\", "/"), script));
+    if (!added.length) say("subagent tier hook", "skip", "already present");
+    else if (DRY) say("subagent tier hook", "ok", "would add it to settings.json");
+    else {
+      mkdirSync(join(HOME, ".claude"), { recursive: true });
+      writeFileSync(SETTINGS, JSON.stringify(settings, null, 2));
+      say("subagent tier hook", "ok", "added");
+    }
+  } catch (e) {
+    say("subagent tier hook", "fail", e.message);
   }
 
   console.log(`\n${done.length} done · ${skipped.length} already there · ${failed.length} failed`);

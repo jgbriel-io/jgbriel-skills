@@ -57,10 +57,27 @@ line and carry on — never turn the task into a language lesson.
 | **Opus** | Heavy reasoning: architecture, hard debugging, broad refactors, design decisions |
 | **Fable/Mythos (above Opus)** | Critical work: deep audits, complex multi-system planning, tasks where Opus fell short |
 
-- Subagents (Agent tool `model` param): omit by default — inherit the session
-  model. Downshifting a mechanical subagent to `haiku` is fine without asking
-  (pure cost saving, no risk). Running a subagent on a tier ABOVE the session
-  model: ask first.
+- **Every subagent spawn names its model and effort, by task level** — Claude
+  through the Agent tool's `model` and `effort`, Codex through
+  `codex exec -m <model> -c model_reasoning_effort=<level>`. Never inherit by
+  omission.
+
+  | Level | What the subagent does | Claude | Codex |
+  |---|---|---|---|
+  | Mechanical | extraction, renames, formatting, read-only sweeps, a fully specified edit | `haiku` · `low` | `gpt-6-luna` · `low` |
+  | Day-to-day | features, fixes, docs, reviews: judgment inside a clear brief | `sonnet` · `medium` | `gpt-6.1-sol` · `medium` |
+  | Heavy | architecture, hard debugging, broad refactors: the reasoning itself | `opus` · `high` | `gpt-6.1-sol` · `high` |
+
+  - The level is what the subagent must decide on its own, not the session's
+    model: once the main thread has done the reasoning, the execution below it
+    is mechanical or day-to-day.
+  - Above the session's model: ask first.
+  - `fork` is exempt: it always runs on the session's model and effort.
+  - `hooks/require-subagent-tier.mjs` enforces it (PreToolUse on
+    `Agent|Task|Bash`, installed by `bootstrap.mjs`): a spawn without both is
+    denied with this table, one above the session's model becomes a permission
+    prompt. It does not see Workflow `agent()` stages or Orca workers; those
+    follow the table unchecked.
 - Tell every subagent to write its report file first and fill it as it goes.
   A subagent that dies on the rate limit mid-run otherwise leaves nothing.
 - Scratch output — reports, logs, PR/issue bodies, handover commands — goes
@@ -356,6 +373,7 @@ prefixed — a bare label name is a leftover, not a valid value.
 | `type:` | `bug`, `enhancement`, `docs` | 0 or 1 |
 | `model:` | `opus`, `sonnet`, `haiku` | **exactly 1** on every open issue |
 | `domain:` | varies per repo — labels, or milestones where the repo opts in | 0..n labels, or **exactly 1** milestone |
+| `sprint:` | declared per repo (e.g. `0`…`4`, `later`), only where the repo opts in | 0 or 1; **exactly 1** where the repo declares it |
 
 The first five `state:` values are the `triage` skill's canonical roles, one-to-one — that skill
 needs no translation layer here. Its `needs-triage → needs-info → …` transitions apply as written.
@@ -397,8 +415,14 @@ The sixth, `blocked-by-module`, sits outside that mapping — see below.
 - **A repo may carry `domain:` as milestones instead of labels** — a milestone shows a progress bar
   a label cannot. It opts in with the phrase `Domain axis: milestones` in that file, followed by the
   list of milestone titles. There, every open issue belongs to **exactly one** milestone from that
-  list and no new issue gets a `domain:` label; the old `domain:` label definitions stay, so closed
-  issues keep their history. Every other repo keeps labels.
+  list and no new issue gets a `domain:` label. Once every issue that carried a `domain:` label sits
+  in its milestone, delete the old label definitions: the milestone is the only domain record,
+  closed issues included (whitelabel-crm, 2026-12-11). Every other repo keeps labels.
+
+- **`sprint:` is delivery order, not domain or urgency.** A repo opts in by declaring its values in
+  its `CLAUDE.md`/`AGENTS.md` (whitelabel-crm, 2026-12-09: the road to the MVP). It never replaces
+  the `domain:` milestone, because GitHub allows one milestone per issue. A sprint ends when its
+  exit criterion is met, not on a date.
 
 ### Mechanics
 
@@ -420,7 +444,15 @@ not listed here: this repo is public and those repos are not. The live list live
 
 ---
 
-_Last revised: 2026-12-10 — §11: "verify before claiming done" (adapted from obra/superpowers'
+_Last revised: 2026-12-12 — §3: every Claude subagent and `codex exec` names model and effort from
+a three-level table, enforced by a PreToolUse hook; replaces "omit `model`, inherit the session".
+Prompted by subagents and Codex runs that inherited the session's Opus or the CLI default._
+
+_Previously revised: 2026-12-11 — §16: a milestone repo deletes its old `domain:` label definitions once
+every labelled issue sits in its milestone, instead of keeping them for history. Prompted by
+whitelabel-crm, where the labels only duplicated the milestones._
+
+_Previously revised: 2026-12-10 — §11: "verify before claiming done" (adapted from obra/superpowers'
 `verification-before-completion`, MIT) replaces the default `fable-method` loop, which left the
 fleet on 2026-09-22 while this file still pointed at it. The four named lines stay, now standalone._
 
