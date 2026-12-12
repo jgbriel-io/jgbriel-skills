@@ -371,7 +371,7 @@ prefixed — a bare label name is a leftover, not a valid value.
 |---|---|---|
 | `state:` | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, `blocked-by-module` | **exactly 1** on every open issue |
 | `type:` | `bug`, `enhancement`, `docs` | 0 or 1 |
-| `model:` | `opus`, `sonnet`, `haiku` | **exactly 1** on every open issue |
+| `model:` | `opus/sol`, `sonnet/sol`, `haiku/luna` | **exactly 1** on every open issue |
 | `domain:` | varies per repo — labels, or milestones where the repo opts in | 0..n labels, or **exactly 1** milestone |
 | `sprint:` | declared per repo (e.g. `0`…`4`, `later`), only where the repo opts in | 0 or 1; **exactly 1** where the repo declares it |
 
@@ -404,12 +404,16 @@ The sixth, `blocked-by-module`, sits outside that mapping — see below.
 
 - **`model:` is complexity, not urgency.** Execution order already comes from `depends_on` and the
   issue number. An issue can be urgent and mechanical.
+- **Each value pairs a Claude tier with its Codex equivalent**, the Heavy, Day-to-day and Mechanical
+  rows of §3's table: `opus/sol` is Opus high or Sol high, `sonnet/sol` is Sonnet medium or Sol
+  medium, `haiku/luna` is Haiku low or Luna low. The issue suggests a model for whichever agent
+  picks it up; the effort tells the two Sol labels apart.
 - **It does not belong in PRD frontmatter** — neither does `state:`. The tier is per slice, not per
-  PRD: one PRD's RLS migration is `model:opus` while its plain CRUD is `model:sonnet`. Frontmatter
+  PRD: one PRD's RLS migration is `model:opus/sol` while its plain CRUD is `model:sonnet/sol`. Frontmatter
   carries only what is stable: `domain:` labels and `depends_on`.
 - **Tier mismatch is a stop, not a switch.** Picking up an issue labelled above the session's
   current model: say so and wait, per §3 — never switch on your own. Working below it (Opus on a
-  `model:haiku` issue) needs no ceremony.
+  `model:haiku/luna` issue) needs no ceremony.
 - **`domain:` is declared per repository**, in that repo's own `CLAUDE.md` or `AGENTS.md`, and
   only once it is actually needed. A repo with no declared domains runs on the universal axes alone.
 - **A repo may carry `domain:` as milestones instead of labels** — a milestone shows a progress bar
@@ -444,7 +448,11 @@ not listed here: this repo is public and those repos are not. The live list live
 
 ---
 
-_Last revised: 2026-12-12 — §3: every Claude subagent and `codex exec` names model and effort from
+_Last revised: 2026-12-12 — §16: each `model:` value pairs a Claude tier with its Codex equivalent
+(`opus/sol`, `sonnet/sol`, `haiku/luna`), following §3's table. Prompted by the owner working with
+both agents while the label named only the Claude tier.
+
+_Previously revised: 2026-12-12 — §3: every Claude subagent and `codex exec` names model and effort from
 a three-level table, enforced by a PreToolUse hook; replaces "omit `model`, inherit the session".
 Prompted by subagents and Codex runs that inherited the session's Opus or the CLI default._
 

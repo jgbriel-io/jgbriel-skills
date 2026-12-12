@@ -8,7 +8,7 @@ REPOS="${*:-$(cat "$(dirname "$0")/.pipeline-repos" 2>/dev/null)}"
 
 STATES="needs-triage needs-info ready-for-agent ready-for-human wontfix blocked-by-module"
 TYPES="bug enhancement docs"
-MODELS="opus sonnet haiku"
+MODELS="opus/sol sonnet/sol haiku/luna"
 
 violations=0
 
