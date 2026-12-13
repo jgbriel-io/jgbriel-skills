@@ -1,0 +1,22 @@
+{
+  "skillListingBudgetFraction": 0.01,
+  "cleanupPeriodDays": 365,
+  "skillOverrides": {
+    "claude-api": "user-invocable-only",
+    "claude-approvals": "off",
+    "workflow-authoring": "off",
+    "eval-builder": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:computer-use": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:xlsx": "name-only",
+    "anthropic-skills:chrome-browser": "name-only"
+  },
+  "env": { "PONYTAIL_MAP": "0" },
+  "permissions": { "deny": ["Workflow", "ShareOnboardingGuide", "mcp__claude-artifacts"] }
+}
