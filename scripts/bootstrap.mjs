@@ -318,7 +318,8 @@ async function main() {
   } else {
     const src = fileURLToPath(new URL("../claude/settings.windows.json", import.meta.url));
     const want = readFileSync(src, "utf8");
-    if (existsSync(managed) && readFileSync(managed, "utf8") === want) say("token settings", "skip", "managed-settings.json up to date");
+    const same = (a, b) => a.replace(/\r\n/g, "\n") === b.replace(/\r\n/g, "\n");
+    if (existsSync(managed) && same(readFileSync(managed, "utf8"), want)) say("token settings", "skip", "managed-settings.json up to date");
     else if (DRY) say("token settings", "ok", `would copy to ${managed}`);
     else {
       try {
