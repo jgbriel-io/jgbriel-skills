@@ -16,7 +16,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync } from "node:fs";
 import { homedir, platform, arch, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DRY = process.argv.includes("--dry-run");
@@ -116,6 +116,9 @@ export const SERENA_HOOKS = (bin) => ({
 export const TIER_HOOK = (node, script) => ({
   PreToolUse: [{ matcher: "Agent|Task|Bash", command: `"${node}" "${script}"` }],
 });
+
+/** Where Claude Code reads managed settings on this platform; null where this repo ships none. */
+export const managedSettingsPath = (plat) => (plat === "win32" ? "C:\\Program Files\\ClaudeCode\\managed-settings.json" : null);
 
 /**
  * Adds any missing hook entry to a settings object. Returns the commands added,
@@ -306,6 +309,27 @@ async function main() {
     }
   } catch (e) {
     say("subagent tier hook", "fail", e.message);
+  }
+
+  console.log("\nsettings");
+  const managed = managedSettingsPath(platform());
+  if (!managed) {
+    say("token settings", "skip", "Windows only; Linux keeps its own settings");
+  } else {
+    const src = fileURLToPath(new URL("../claude/settings.windows.json", import.meta.url));
+    const want = readFileSync(src, "utf8");
+    const same = (a, b) => a.replace(/\r\n/g, "\n") === b.replace(/\r\n/g, "\n");
+    if (existsSync(managed) && same(readFileSync(managed, "utf8"), want)) say("token settings", "skip", "managed-settings.json up to date");
+    else if (DRY) say("token settings", "ok", `would copy to ${managed}`);
+    else {
+      try {
+        mkdirSync(dirname(managed), { recursive: true });
+        writeFileSync(managed, want);
+        say("token settings", "ok", `copied to ${managed}`);
+      } catch (e) {
+        say("token settings", "fail", `needs an elevated shell: Copy-Item '${src}' '${managed}' -Force`);
+      }
+    }
   }
 
   console.log(`\n${done.length} done · ${skipped.length} already there · ${failed.length} failed`);

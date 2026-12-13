@@ -4,7 +4,7 @@
  *     node scripts/test_bootstrap.mjs
  */
 import assert from "node:assert/strict";
-import { assetFor, mergeHooks, SERENA_HOOKS } from "./bootstrap.mjs";
+import { assetFor, managedSettingsPath, mergeHooks, SERENA_HOOKS } from "./bootstrap.mjs";
 
 // Per-platform asset names. Getting one wrong downloads a 404 page and extracts nothing.
 assert.match(assetFor("uv", "linux", "x64").file, /x86_64-unknown-linux-gnu\.tar\.gz$/);
@@ -31,4 +31,7 @@ mergeHooks(withOthers, SERENA_HOOKS("/bin/serena-hooks"));
 assert.equal(withOthers.hooks.SessionStart.length, 2);
 assert.equal(withOthers.hooks.SessionStart[0].hooks[0].command, "beep");
 
-console.log("ok — 8 checks");
+assert.equal(managedSettingsPath("win32"), "C:\\Program Files\\ClaudeCode\\managed-settings.json");
+assert.equal(managedSettingsPath("linux"), null);
+
+console.log("ok — 10 checks");

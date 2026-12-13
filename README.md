@@ -46,6 +46,7 @@ jgbriel-skills/
     ├── STRUCTURE.md              # where everything lives: settings, MCP, hooks
     ├── WORKFLOWS.md · GUIDE.md · README.md
     ├── settings.template.json    # sanitised settings.json
+    ├── settings.windows.json     # Windows token settings, installed as managed-settings.json
     ├── config/                   # format reference
     └── skills-archived/          # out of circulation, not shipped in the plugin
 ```
@@ -255,6 +256,7 @@ discovered on its own.
 - `GUIDE.md` — cheat sheet for third-party plugins and where the config lives
 - `.mcp.json` — template of **project-scope** MCP servers (GitHub, Supabase) with `${VAR}` placeholders. Copy it into the project root; `~/.claude/.mcp.json` is never read
 - `settings.template.json` — sanitised settings (without my absolute paths)
+- `settings.windows.json` — token-saving keys for Windows (skill budget, skill overrides, denies); `bootstrap.mjs` copies it to `C:\Program Files\ClaudeCode\managed-settings.json`, which every profile reads
 
 ### Project templates (`templates/`)
 
