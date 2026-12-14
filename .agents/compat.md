@@ -6,7 +6,7 @@ What each agent reads, per component. Checked 2026-10-09 against Codex CLI 0.162
 
 | Component | Source here | Claude Code | Codex | Cursor |
 |---|---|---|---|---|
-| Skills | `skills/<category>/<name>/` | the five plugins | the five plugins, or `~/.agents/skills` links | `~/.agents/skills` links |
+| Skills | `skills/<category>/<name>/` | the five plugins | the five plugins, or `~/.agents/skills` links (core) plus `<repo>/.agents/skills` links (enabled plugins) | `~/.agents/skills` links |
 | User-invoked skills (the old slash commands) | same, with `disable-model-invocation: true` | `/<plugin>:<name>` (for example `/jgbriel-dev:tdd`; core keeps `jgbriel-skills`) | `allow_implicit_invocation: false` in `agents/openai.yaml` | `disable-model-invocation` is honoured |
 | Subagents | `agents/*.md` | core plugin only | generated `~/.codex/agents/<name>.toml` | generated `~/.cursor/agents/<name>.md` |
 | Global rules | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | generated `~/.codex/AGENTS.md` | none on disk: Settings, User Rules, by hand |
@@ -25,7 +25,7 @@ What each agent reads, per component. Checked 2026-10-09 against Codex CLI 0.162
 |---|---|---|
 | Claude Code | `claude plugin marketplace add jgbriel-io/jgbriel-skills`, then `claude plugin install jgbriel-skills@jgbriel`, `claude plugin install jgbriel-dev@jgbriel`, `claude plugin install jgbriel-vault@jgbriel`, `claude plugin install jgbriel-tcc@jgbriel`, `claude plugin install jgbriel-meta@jgbriel` | on a `version` bump |
 | Codex | `codex plugin marketplace add jgbriel-io/jgbriel-skills`, then `codex plugin add jgbriel-skills@jgbriel` | on a `version` bump |
-| Codex or Cursor, from a clone | `node scripts/link-agents.mjs` | never needs to: the links point into the clone |
+| Codex or Cursor, from a clone | `node scripts/link-agents.mjs --repos <projects dir>` | never needs to: the links point into the clone |
 
 For Claude Code, keep `jgbriel-skills` enabled. Set the other four plugins to `false` in the user
 `settings.json` `enabledPlugins`. Enable each needed plugin in the repository's committed
@@ -55,7 +55,8 @@ Pick one route per agent. The plugin and the links together list every skill twi
 - Codex runs a hook only after it is trusted by hash, so a changed hook command needs `/hooks` again.
 - Codex reads at most `project_doc_max_bytes` (32 KiB) of instructions, global file included; the script raises it to 64 KiB.
 - The guard did not block in Codex 0.162 (2026-10-09). The model ran its shell call inside the code-mode `exec` tool, the trusted `Bash` hook never fired, and `--disable code_mode_host` leaves `gpt-6.1-sol` with no way to run commands at all. The limit on a Codex agent is its sandbox, not the guard.
-- claude-obsidian, i-have-adhd and socraticode reach Codex as junctions from `~/.agents/skills/<name>` into the Claude plugin's marketplace clone (`~/.claude/plugins/marketplaces/<plugin>/skills/<name>`), which Claude's plugin updates keep current. claude-obsidian's own `setup-multi-agent.sh` uses `ln -s`, which Git Bash turns into a copy that goes stale; its skills also need `PRODUCT_ROOT`, set in the vault's `AGENTS.md`. `inject-mode.mjs` keeps i-have-adhd on, with no level. `impeccable`, a standalone skill in `~/.claude/skills`, is linked the same way; Cursor, which reads both folders, lists it twice.
+- Codex has no working per-project skill toggle (`[[skills.config]]` in a project `.codex/config.toml` is ignored), so `link-agents.mjs` links only the core plugin's skills into `~/.agents/skills` and, for each repository under `--repos`, the skills of every plugin its committed `.claude/settings.json` enables (`enabledPlugins["<plugin>@jgbriel"]`) into `<repo>/.agents/skills`, adding `/.agents/skills/` to Git's `info/exclude`.
+- claude-obsidian and socraticode reach Codex as junctions from `~/.agents/skills/<name>` (claude-obsidian: from the vault's `.agents/skills/<name>`) into the Claude plugin's marketplace clone (`~/.claude/plugins/marketplaces/<plugin>/skills/<name>`), which Claude's plugin updates keep current. claude-obsidian's own `setup-multi-agent.sh` uses `ln -s`, which Git Bash turns into a copy that goes stale; its skills also need `PRODUCT_ROOT`, set in the vault's `AGENTS.md`. `inject-mode.mjs` keeps i-have-adhd on, with no level. `impeccable`, a standalone skill in `~/.claude/skills`, is linked the same way; Cursor, which reads both folders, lists it twice.
 - When Claude Code spawns Codex, its own guard sees only the `codex exec` line, never what Codex runs. Spawn with `-s read-only` (research, review) or `-s workspace-write` (implementation), never `--dangerously-bypass-approvals-and-sandbox`; run it in the background, since an open-ended `codex exec` outlives a 150 s foreground timeout; collect the answer with `-o <file>`. The full lane runbook is `skills/core-loop/implement/SKILL.md` §2a.
 - Spawn Codex from the main session, not from a Claude subagent (checked 2026-12-07, Codex 0.163.0, Claude Code 2.1.337). A background process wakes the main session when it exits; a subagent notices only while it keeps making tool calls, and every lane it drove would take a Claude subagent slot.
 - Checked locally on Windows 11 with Codex 0.163.0: `-s workspace-write` works on the native sandbox (`[windows] sandbox = "elevated"`) with no extra setup step, writing in the `-C` directory and in `--add-dir`; `git commit` fails on `.git/index.lock` even with `.git` inside the workspace. The docs also keep `<writable_root>/.agents` read-only.

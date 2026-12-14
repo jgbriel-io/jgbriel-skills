@@ -29,8 +29,9 @@ import {
   copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync,
   readlinkSync, realpathSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync,
 } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { homedir, platform } from "node:os";
-import { dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -204,42 +205,44 @@ function putOwned(path, content) {
   return put(path, content) ? "changed" : "same";
 }
 
-function linkSkills() {
-  const dest = join(HOME, ".agents", "skills");
-  const wanted = new Map();
-  for (const category of readdirSync(join(REPO, "skills"))) {
-    for (const name of readdirSync(join(REPO, "skills", category))) {
-      const dir = join(REPO, "skills", category, name);
-      if (existsSync(join(dir, "SKILL.md"))) wanted.set(name, dir);
-    }
-  }
-  if (!DRY) mkdirSync(dest, { recursive: true });
+const norm = (p) => {
+  const s = p.replace(/^\\\\\?\\/, "").replace(/[\\/]+$/, "");
+  return WIN ? s.toLowerCase() : s;
+};
+const roots = [join(REPO, "skills"), realpathSync(join(REPO, "skills"))].map((p) => norm(p) + sep);
+const owned = (path) => {
+  const target = norm(resolve(dirname(path), readlinkSync(path)));
+  return roots.some((root) => target.startsWith(root));
+};
+
+function pluginSkills(plugins) {
+  return new Map(plugins.flatMap((plugin) => plugin.skills.map((skill) => {
+    const path = resolve(REPO, plugin.source, skill);
+    return [basename(path), path];
+  })));
+}
+
+function linkSkills(dest, wanted, { quiet = false } = {}) {
   const entries = existsSync(dest) ? readdirSync(dest) : [];
   let linked = 0;
+  let pruned = 0;
   const blocked = [];
-  const norm = (p) => {
-    const s = p.replace(/^\\\\\?\\/, "").replace(/[\\/]+$/, "");
-    return WIN ? s.toLowerCase() : s;
-  };
-  const roots = [join(REPO, "skills"), realpathSync(join(REPO, "skills"))].map((p) => norm(p) + sep);
-  const owned = (path) => {
-    const target = norm(resolve(dirname(path), readlinkSync(path)));
-    return roots.some((root) => target.startsWith(root));
-  };
   for (const name of entries) {
     const path = join(dest, name);
     if (lstatSync(path).isSymbolicLink() && owned(path) && !wanted.has(name)) {
       if (!DRY) unlinkSafe(path);
-      say(`unlinked ${name}`, "ok", "no longer in skills/");
+      pruned++;
     }
   }
+  if (!wanted.size && !pruned && quiet) return;
+  if (!DRY && wanted.size) mkdirSync(dest, { recursive: true });
   for (const [name, src] of wanted) {
     const path = join(dest, name);
     if (existsSync(path) || entries.includes(name)) {
       const link = lstatSync(path).isSymbolicLink();
       let same = false;
       try {
-        same = link && realpathSync(path) === realpathSync(src);
+        same = link && norm(realpathSync(path)) === norm(realpathSync(src));
       } catch {}
       if (same) continue;
       if (!link || !owned(path)) {
@@ -251,8 +254,53 @@ function linkSkills() {
     if (!DRY) symlinkSync(src, path, WIN ? "junction" : "dir");
     linked++;
   }
-  say(`skills linked into ${slash(dest)}`, linked ? "ok" : "skip", `${wanted.size - blocked.length} present, ${linked} new`);
-  if (blocked.length) say("skills left alone", "warn", `${blocked.join(", ")} exist there as real folders or links to elsewhere`);
+  say(`skills linked into ${slash(dest)}`, blocked.length ? "warn" : linked || pruned ? "ok" : "skip",
+    `${wanted.size - blocked.length} present, ${linked} new, ${pruned} pruned${blocked.length ? `; left alone: ${blocked.join(", ")}` : ""}`);
+}
+
+function repoRoots(args) {
+  const roots = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--dry-run") continue;
+    if (args[i] !== "--repos" || !args[i + 1] || args[i + 1].startsWith("--")) {
+      throw new Error("usage: link-agents.mjs [--dry-run] [--repos <dir>]...");
+    }
+    const path = resolve(args[++i]);
+    if (!existsSync(path) || !lstatSync(path).isDirectory()) throw new Error(`not a directory: ${path}`);
+    roots.push(path);
+  }
+  return roots;
+}
+
+function findRepositories(root, depth = 0) {
+  if (existsSync(join(root, ".git"))) return [root];
+  if (depth === 4) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== "node_modules" && !entry.name.startsWith("."))
+    .flatMap((entry) => findRepositories(join(root, entry.name), depth + 1));
+}
+
+function linkRepoSkills(roots, plugins) {
+  if (!roots.length) return say("repository skills", "skip", "no --repos supplied");
+  const repos = new Set(roots.flatMap((root) => findRepositories(root)));
+  for (const repo of repos) {
+    const settingsPath = join(repo, ".claude", "settings.json");
+    if (!existsSync(settingsPath)) continue;
+    let settings;
+    try {
+      settings = readJson(settingsPath);
+    } catch (e) {
+      say(slash(repo), "warn", `cannot parse settings.json: ${e.message}`);
+      continue;
+    }
+    const wanted = pluginSkills(plugins.filter((plugin) => plugin.name !== "jgbriel-skills" && settings?.enabledPlugins?.[`${plugin.name}@jgbriel`] === true));
+    if (wanted.size) {
+      const path = resolve(repo, execFileSync("git", ["-C", repo, "rev-parse", "--git-path", "info/exclude"], { encoding: "utf8" }).trim());
+      const text = existsSync(path) ? readText(path) : "";
+      if (!text.split("\n").includes("/.agents/skills/")) put(path, `${text}${text && !text.endsWith("\n") ? "\n" : ""}/.agents/skills/\n`);
+    }
+    linkSkills(join(repo, ".agents", "skills"), wanted, { quiet: true });
+  }
 }
 
 function unlinkSafe(path) {
@@ -346,6 +394,8 @@ function linkJson(path, label, current, update) {
 }
 
 function main() {
+  const roots = repoRoots(process.argv.slice(2));
+  const plugins = readJson(join(REPO, ".claude-plugin", "marketplace.json")).plugins;
   const codexHome = process.env.CODEX_HOME || join(HOME, ".codex");
   const cursorHome = join(HOME, ".cursor");
   const paths = {
@@ -370,7 +420,8 @@ function main() {
   const hookCommand = (file) => `${node} ${quote(slash(join(REPO, "hooks", file)))}`;
 
   console.log(`${DRY ? "plan (dry run)" : "apply"}: ${slash(REPO)} -> ${slash(HOME)}`);
-  linkSkills();
+  linkSkills(join(HOME, ".agents", "skills"), pluginSkills(plugins.filter((plugin) => plugin.name === "jgbriel-skills")));
+  linkRepoSkills(roots, plugins);
   linkGuides();
   linkAgents(codexHome, cursorHome);
   linkCodexConfig(codexHome, settingsEnv);

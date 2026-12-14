@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mcpServers, rescueForeignTables, mergeCodexHook, mergeCodexMode, mergeCodexProject, mergeCursorHook, mergeCursorMode, parseAgent, renderCodexMcp, setBlock, toCodexAgent, toCursorAgent } from "./link-agents.mjs";
 import { modeContext, skillBody } from "../hooks/inject-mode.mjs";
@@ -83,6 +83,10 @@ assert.equal(
 assert.equal(skillBody("---\nname: x\n---\nRules.\n"), "Rules.");
 
 const script = fileURLToPath(new URL("./link-agents.mjs", import.meta.url));
+const fleet = fileURLToPath(new URL("../", import.meta.url));
+const plugins = JSON.parse(readFileSync(join(fleet, ".claude-plugin", "marketplace.json"), "utf8")).plugins;
+const core = plugins.find((plugin) => plugin.name === "jgbriel-skills");
+const dev = plugins.find((plugin) => plugin.name === "jgbriel-dev");
 const home = mkdtempSync(join(tmpdir(), "link-agents-"));
 try {
   mkdirSync(join(home, ".codex"), { recursive: true });
@@ -99,7 +103,9 @@ try {
   writeFileSync(join(home, ".codex", "config.toml"), "[hooks.state]\n\n[hooks.state.'x']\nenabled = true\n\n[tui]\nproject_doc_max_bytes = 5\n");
   writeFileSync(join(home, ".codex", "AGENTS.md"), "mine\n");
   writeFileSync(join(home, ".cursor", "mcp.json"), "﻿" + JSON.stringify({ mcpServers: { other: { command: "o" }, playwright: { command: "mine" } } }));
-  const run = () => spawnSync(process.execPath, [script], { env: { ...process.env, LINK_AGENTS_HOME: home, CODEX_HOME: "" }, encoding: "utf8" });
+  const stale = basename(dev.skills[0]);
+  symlinkSync(resolve(fleet, dev.source, dev.skills[0]), join(home, ".agents", "skills", stale), linkType);
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { env: { ...process.env, LINK_AGENTS_HOME: home, CODEX_HOME: "" }, encoding: "utf8" });
   const snapshot = () =>
     ["config.toml", "AGENTS.md", "hooks.json"].map((f) => join(home, ".codex", f)).concat([join(home, ".cursor", "mcp.json"), join(home, ".cursor", "hooks.json")])
       .map((f) => (existsSync(f) ? readFileSync(f, "utf8") : "")).join("\0") + readdirSync(join(home, ".agents", "skills")).join(",");
@@ -111,7 +117,14 @@ try {
   assert.ok(existsSync(guides) && lstatSync(guides).isSymbolicLink(), "guides linked");
   assert.equal(realpathSync(guides), repoGuides, "guides resolve to this repo");
   const skills = readdirSync(join(home, ".agents", "skills"));
-  assert.ok(skills.length > 80 && lstatSync(join(home, ".agents", "skills", "diagnose")).isSymbolicLink(), "skills linked");
+  assert.deepEqual(skills.sort(), [...new Set([...core.skills.map((skill) => basename(skill)), "caveman", "gone", "commit"])].sort(), "global skills are exactly core plus foreign entries");
+  assert.ok(!skills.includes(stale), "old non-core link pruned");
+  for (const skill of core.skills) {
+    const name = basename(skill);
+    if (name === "commit") continue;
+    assert.equal(realpathSync(join(home, ".agents", "skills", name)), realpathSync(resolve(fleet, core.source, skill)));
+  }
+  assert.match(first.stdout, /repository skills.*no --repos supplied/);
   assert.equal(realpathSync(join(home, ".agents", "skills", "commit")), realpathSync(join(elsewhere, "commit")), "foreign link with a fleet name kept");
   assert.ok(lstatSync(join(home, ".agents", "skills", "gone")).isSymbolicLink(), "broken foreign link kept");
   assert.equal(JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8")).mcpServers.playwright.command, "mine", "user MCP server kept");
@@ -162,6 +175,77 @@ try {
   const owned = readFileSync(configPath, "utf8");
   assert.ok(!owned.includes("65536") && owned.includes("project_doc_max_bytes = 1000\n"), "user root key replaces the managed one");
   assert.ok(owned.includes('model = "gpt-6.1-sol"\nmodel_reasoning_effort = "medium"'), "Codex defaults to the day-to-day tier");
+
+  const projects = join(home, "projects");
+  const makeRepo = (path, settings) => {
+    mkdirSync(join(path, ".claude"), { recursive: true });
+    const init = spawnSync("git", ["init", path], { encoding: "utf8" });
+    assert.equal(init.status, 0, init.stderr);
+    writeFileSync(join(path, ".claude", "settings.json"), JSON.stringify(settings));
+    return path;
+  };
+  const enabled = makeRepo(join(projects, "team", "dev repo"), { enabledPlugins: { "jgbriel-dev@jgbriel": true } });
+  const empty = makeRepo(join(projects, "empty"), { enabledPlugins: { "jgbriel-dev@jgbriel": false } });
+  const invalid = makeRepo(join(projects, "invalid"), {});
+  writeFileSync(join(invalid, ".claude", "settings.json"), "{");
+  const hidden = makeRepo(join(projects, ".hidden", "repo"), { enabledPlugins: { "jgbriel-dev@jgbriel": true } });
+  const modules = makeRepo(join(projects, "node_modules", "repo"), { enabledPlugins: { "jgbriel-dev@jgbriel": true } });
+  const depth4 = makeRepo(join(projects, "a", "b", "c", "repo"), { enabledPlugins: { "jgbriel-dev@jgbriel": true } });
+  const deep = makeRepo(join(projects, "a", "b", "c", "d", "repo"), { enabledPlugins: { "jgbriel-dev@jgbriel": true } });
+  const nested = makeRepo(join(enabled, "nested"), { enabledPlugins: { "jgbriel-dev@jgbriel": true } });
+  const dest = join(enabled, ".agents", "skills");
+  mkdirSync(join(dest, "foreign"), { recursive: true });
+  symlinkSync(resolve(fleet, core.source, core.skills[0]), join(dest, "old-owned"), linkType);
+  symlinkSync(join(elsewhere, "commit"), join(dest, "foreign-link"), linkType);
+  const exclude = (repo) => {
+    const result = spawnSync("git", ["-C", repo, "rev-parse", "--git-path", "info/exclude"], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return resolve(repo, result.stdout.trim());
+  };
+  const excludePath = exclude(enabled);
+  writeFileSync(excludePath, "# keep this");
+  const beforePreview = snapshot();
+  const preview = run("--dry-run", "--repos", projects, "--repos", empty);
+  assert.equal(preview.status, 0, preview.stderr + preview.stdout);
+  assert.equal(snapshot(), beforePreview, "dry run kept global state");
+  assert.ok(!existsSync(join(depth4, ".agents")), "dry run created no repository links");
+  assert.deepEqual(readdirSync(dest).sort(), ["foreign", "foreign-link", "old-owned"]);
+  assert.equal(readFileSync(excludePath, "utf8"), "# keep this");
+  assert.ok(!existsSync(join(empty, ".agents")));
+  const repoRun = run("--repos", projects, "--repos", empty);
+  assert.equal(repoRun.status, 0, repoRun.stderr + repoRun.stdout);
+  assert.match(repoRun.stdout, /cannot parse settings.json/);
+  assert.ok(!repoRun.stdout.includes(join(empty, ".agents").replace(/\\/g, "/")), "empty repo stays quiet");
+  assert.deepEqual(readdirSync(dest).sort(), [...dev.skills.map((skill) => basename(skill)), "foreign", "foreign-link"].sort());
+  for (const skill of dev.skills) assert.equal(realpathSync(join(dest, basename(skill))), realpathSync(resolve(fleet, dev.source, skill)));
+  assert.ok(!lstatSync(join(dest, "foreign")).isSymbolicLink(), "foreign folder kept");
+  assert.equal(realpathSync(join(dest, "foreign-link")), realpathSync(join(elsewhere, "commit")));
+  assert.equal(readFileSync(excludePath, "utf8"), "# keep this\n/.agents/skills/\n");
+  assert.ok(existsSync(join(depth4, ".agents", "skills")), "depth four scanned");
+  for (const repo of [empty, hidden, modules, deep, nested, invalid]) assert.ok(!existsSync(join(repo, ".agents")), `repo skipped: ${repo}`);
+  const repeated = run("--repos", enabled);
+  assert.equal(repeated.status, 0, repeated.stderr + repeated.stdout);
+  assert.equal(readFileSync(excludePath, "utf8").split("\n").filter((line) => line === "/.agents/skills/").length, 1);
+  writeFileSync(join(enabled, ".claude", "settings.json"), "{}");
+  const disabled = run("--repos", enabled);
+  assert.equal(disabled.status, 0, disabled.stderr + disabled.stdout);
+  assert.deepEqual(readdirSync(dest).sort(), ["foreign", "foreign-link"], "disabled plugin links pruned");
+  assert.ok(!existsSync(join(enabled, ".gitignore")), "no gitignore created");
+  const fileRepo = join(home, "file-repo");
+  mkdirSync(join(fileRepo, ".claude"), { recursive: true });
+  const separate = spawnSync("git", ["init", "--separate-git-dir", join(home, "separate-git"), fileRepo], { encoding: "utf8" });
+  assert.equal(separate.status, 0, separate.stderr);
+  writeFileSync(join(fileRepo, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "jgbriel-dev@jgbriel": true } }));
+  const fileExclude = exclude(fileRepo);
+  unlinkSync(fileExclude);
+  const fileRun = run("--repos", fileRepo);
+  assert.equal(fileRun.status, 0, fileRun.stderr + fileRun.stdout);
+  assert.ok(lstatSync(join(fileRepo, ".git")).isFile(), "git file fixture");
+  assert.equal(readFileSync(fileExclude, "utf8"), "/.agents/skills/\n", "missing exclude created at git-reported path");
+  assert.deepEqual(readdirSync(join(fileRepo, ".agents", "skills")).sort(), dev.skills.map((skill) => basename(skill)).sort());
+  const invalidArgs = run("--repos");
+  assert.notEqual(invalidArgs.status, 0);
+  assert.match(invalidArgs.stderr, /usage:/);
 
   writeFileSync(join(home, ".cursor", "hooks.json"), "{ // comment\n}");
   const untouched = snapshot();

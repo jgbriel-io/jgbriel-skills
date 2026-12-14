@@ -1,5 +1,18 @@
 {
   "enabledPlugins": {
     "jgbriel-meta@jgbriel": true
+  },
+  "permissions": {
+    "deny": [
+      "mcp__playwright",
+      "Agent(impeccable-asset-producer)",
+      "Agent(impeccable-documenter)",
+      "Agent(impeccable-finish-reviewer)",
+      "Agent(impeccable-manual-edit-applier)",
+      "Agent(impeccable-motion-reviewer)"
+    ]
+  },
+  "skillOverrides": {
+    "impeccable": "off"
   }
 }

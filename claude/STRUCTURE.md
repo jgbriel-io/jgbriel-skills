@@ -213,7 +213,7 @@ on its own. Check registered skills with `claude plugin details`.
 ### Plugin split
 
 `.claude-plugin/marketplace.json` contains five full manifests with `strict: false`.
-All five entries share version `1.1.0`; bump their versions together for releases.
+All five entries share version `1.1.1`; bump their versions together for releases.
 
 | Plugin | Contents |
 |---|---|
@@ -237,7 +237,15 @@ Keep `jgbriel-skills` enabled. Set the other four plugins to `false` in the user
 `.claude/settings.json`, for example `"jgbriel-dev@jgbriel": true` under `enabledPlugins`.
 Worktrees inherit that setting.
 
-Codex links and doc tooling still glob `skills/*/*/SKILL.md`; they do not read a manifest.
+Codex links core skills globally into `~/.agents/skills/` from the marketplace manifest.
+Run `node scripts/link-agents.mjs --repos <dir>` to link enabled non-core plugins into
+`<repo>/.agents/skills/`, using the same committed `.claude/settings.json`. Repeat
+`--repos` for more directories. A directory can be a repository or a parent scanned
+up to four levels deep; dot-folders and `node_modules` are skipped, and discovery
+stops at each repository. Git’s `info/exclude` gets `/.agents/skills/` once when
+skills are wanted; `.gitignore` stays untouched. Owned stale links are pruned;
+foreign links and real folders stay. Without `--repos`, repository linking is skipped.
+`--dry-run` previews both scopes without writes. Doc tooling still globs `skills/*/*/SKILL.md`.
 
 ---
 
