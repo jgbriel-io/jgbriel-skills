@@ -28,10 +28,9 @@ description: Plugins and MCP servers in this environment, when to use serena vs 
     defined" and "what calls X" in a language it supports; `grep` stays right for
     a literal string, a config value, or a file it cannot parse.
   - **`socraticode`** — graph level, over an **index that was already built**:
-    `codebase_search`, `codebase_graph_query`, `codebase_impact`, `codebase_flow`
-    — hybrid semantic + BM25 search, dependency graph, symbol-level blast
-    radius. Prefer it for a question about shape across many files, where
-    opening each one would cost the session.
+    `codebase_search` — hybrid semantic + BM25 search. Prefer it for a question
+    about shape across many files, where opening each one would cost the
+    session; blast radius goes to serena's `find_referencing_symbols`.
   - **When the two disagree, the LSP is right** — the graph can be stale by a
     commit, serena reads the file on disk.
   - **In a code repository both are mandatory, not preferred** (2026-12-07). Over
@@ -48,6 +47,18 @@ description: Plugins and MCP servers in this environment, when to use serena vs 
     - edits to a symbol's body or a rename go through serena's symbol tools
       when the language is supported.
     Outside a code repository (the vault, a docs-only folder) neither applies.
+  - **Trimmed tool sets** (2026-12-14, #110): only the tools used are loaded.
+    serena keeps 9 (`initial_instructions`, `find_symbol`,
+    `find_referencing_symbols`, `get_symbols_overview`, `insert_after_symbol`,
+    `insert_before_symbol`, `rename_symbol`, `replace_content`,
+    `replace_symbol_body`); the other 12 sit in `excluded_tools` of
+    `~/.serena/serena_config.yml`, not versioned, global to every client.
+    socraticode keeps 6 (`codebase_search`, `codebase_status`, `codebase_index`,
+    `codebase_update`, `codebase_health`, `codebase_graph_status`); the other 20
+    are in `permissions.deny` of `claude/settings.windows.json` (managed
+    settings). Codex needs neither: it defers MCP schemas, so they cost nothing
+    at opening. A tool a session needs comes back by deleting its line. After
+    `uv tool upgrade serena-agent` or a socraticode update, re-check both lists.
   - **Infra (2026-09-22 swap, native, zero Docker):** Ollama runs natively
     (CUDA, RTX 2060) with `qwen3-embedding:0.6b` (1024 dims) on port 11434;
     Qdrant runs natively (`qdrant.exe`, no Docker — Windows ships an official
