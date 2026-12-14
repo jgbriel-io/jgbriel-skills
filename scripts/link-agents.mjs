@@ -8,6 +8,7 @@
  *   agents        ~/.codex/agents/<name>.toml   generated from agents/<name>.md
  *                 ~/.cursor/agents/<name>.md    generated from agents/<name>.md
  *   instructions  ~/.codex/AGENTS.md            generated from claude/CLAUDE.md
+ *   guides        ~/.claude/guides              link to claude/guides (read on demand)
  *   MCP servers   ~/.codex/config.toml          managed block
  *                 ~/.cursor/mcp.json            merged by server name
  *   hooks         ~/.codex/hooks.json           guard-dangerous-bash, inject-mode, project-pretooluse and inject-memory merged in
@@ -53,17 +54,25 @@ const stamp = () => new Date().toISOString().slice(0, 10).replace(/-/g, "");
 export function parseAgent(text) {
   const m = text.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
   const field = (key) => m[1].match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1].trim();
-  return { name: field("name"), description: field("description"), tools: field("tools") ?? "", body: m[2].trim() };
+  return { name: field("name"), description: field("description"), tools: field("tools") ?? "", model: field("model"), body: m[2].trim() };
 }
+
+export const CODEX_TIERS = {
+  haiku: { model: "gpt-6-luna", effort: "low" },
+  sonnet: { model: "gpt-6.1-sol", effort: "medium" },
+  opus: { model: "gpt-6.1-sol", effort: "high" },
+};
 
 const readOnly = (agent) => !/\b(Edit|Write)\b/.test(agent.tools);
 
 export function toCodexAgent(agent) {
   if (agent.body.includes("'''")) throw new Error(`${agent.name}: body contains ''' and cannot be a TOML literal string`);
+  const tier = CODEX_TIERS[agent.model];
   return [
     `# ${MARK} from agents/${agent.name}.md`,
     `name = ${JSON.stringify(agent.name)}`,
     `description = ${JSON.stringify(agent.description)}`,
+    ...(tier ? [`model = "${tier.model}"`, `model_reasoning_effort = "${tier.effort}"`] : []),
     ...(readOnly(agent) ? ['sandbox_mode = "read-only"'] : []),
     `developer_instructions = '''`,
     agent.body,
@@ -286,6 +295,31 @@ function linkAgents(codexHome, cursorHome) {
   }
 }
 
+function linkGuides() {
+  const src = join(REPO, "claude", "guides");
+  const path = join(HOME, ".claude", "guides");
+  let entry;
+  try {
+    entry = lstatSync(path);
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  if (entry) {
+    const link = entry.isSymbolicLink();
+    const resolves = existsSync(path);
+    const same = link && resolves && realpathSync(path) === realpathSync(src);
+    if (same || !link || resolves) {
+      return say("Claude guides", same ? "skip" : "warn", same ? slash(path) : `${slash(path)} exists and is not linked here, left alone`);
+    }
+    if (!DRY) unlinkSafe(path);
+  }
+  if (!DRY) {
+    mkdirSync(dirname(path), { recursive: true });
+    symlinkSync(src, path, WIN ? "junction" : "dir");
+  }
+  say("Claude guides", "ok", `${slash(path)} -> claude/guides`);
+}
+
 function linkCodexConfig(codexHome, settingsEnv) {
   if (!existsSync(codexHome)) return say("Codex config", "skip", `${slash(codexHome)} not found`);
   const instructions = putOwned(join(codexHome, "AGENTS.md"), `<!-- ${MARK} from claude/CLAUDE.md -->\n${readText(join(REPO, "claude", "CLAUDE.md"))}`);
@@ -295,12 +329,14 @@ function linkCodexConfig(codexHome, settingsEnv) {
   let text = existsSync(path) ? readText(path) : "";
   const outside = text.replace(new RegExp(`# >>> ${BLOCK_TAG}-(\\w+) >>>[\\s\\S]*?# <<< ${BLOCK_TAG}-\\1 <<<\\n?`, "g"), "");
   const root = outside.split(/^\[/m)[0];
-  const top = /^project_doc_max_bytes\s*=/m.test(root) ? null : "project_doc_max_bytes = 65536";
+  const defaults = { project_doc_max_bytes: "65536", model: `"${CODEX_TIERS.sonnet.model}"`, model_reasoning_effort: `"${CODEX_TIERS.sonnet.effort}"` };
+  const topLines = Object.entries(defaults).filter(([k]) => !new RegExp(`^${k}\\s*=`, "m").test(root)).map(([k, v]) => `${k} = ${v}`);
+  const top = topLines.length ? topLines.join("\n") : null;
   const servers = Object.fromEntries(Object.entries(mcpServers("codex", settingsEnv)).filter(([n]) => !new RegExp(`^\\[mcp_servers\\.${n}[.\\]]`, "m").test(outside)));
   text = rescueForeignTables(text, `${BLOCK_TAG}-mcp`, ["serena", "playwright", "socraticode"]);
   const withMcp = setBlock(text, `${BLOCK_TAG}-mcp`, renderCodexMcp(servers), "bottom");
   text = setBlock(withMcp, `${BLOCK_TAG}-top`, top, "top");
-  say("Codex config.toml", put(path, text, { backup: true }) ? "ok" : "skip", `MCP: ${Object.keys(servers).join(", ")}${top ? "; project_doc_max_bytes" : ""}`);
+  say("Codex config.toml", put(path, text, { backup: true }) ? "ok" : "skip", `MCP: ${Object.keys(servers).join(", ")}${top ? `; ${topLines.map((l) => l.split(" ")[0]).join(", ")}` : ""}`);
 }
 
 function linkJson(path, label, current, update) {
@@ -335,6 +371,7 @@ function main() {
 
   console.log(`${DRY ? "plan (dry run)" : "apply"}: ${slash(REPO)} -> ${slash(HOME)}`);
   linkSkills();
+  linkGuides();
   linkAgents(codexHome, cursorHome);
   linkCodexConfig(codexHome, settingsEnv);
   linkJson(paths.cursorMcp, "Cursor mcp.json", json.cursorMcp, (config) => {

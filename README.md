@@ -43,6 +43,8 @@ jgbriel-skills/
 │
 └── claude/                       # reference documentation and config
     ├── CLAUDE.md                 # global rules (language, git, response style)
+    ├── CLAUDE.changelog.md       # why each global rule changed
+    ├── guides/                   # on-demand rules CLAUDE.md points to
     ├── STRUCTURE.md              # where everything lives: settings, MCP, hooks
     ├── WORKFLOWS.md · GUIDE.md · README.md
     ├── settings.template.json    # sanitised settings.json
@@ -251,6 +253,8 @@ discovered on its own.
 **Config:**
 
 - `CLAUDE.md` — global rules (English by default, git rules, security, response style)
+- `CLAUDE.changelog.md` — why each global rule changed
+- `guides/` — rules read on demand (`tools.md`, `issue-labels.md`); `scripts/link-agents.mjs` junctions the folder to `~/.claude/guides/` so Claude and Codex read the same files
 - `STRUCTURE.md` — where everything lives: plugin, hooks, MCP, `settings.json`, scripts, setup
 - `WORKFLOWS.md` — recipes: which skill to chain with which
 - `GUIDE.md` — cheat sheet for third-party plugins and where the config lives

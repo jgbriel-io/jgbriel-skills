@@ -4,7 +4,10 @@
  *     node scripts/test_bootstrap.mjs
  */
 import assert from "node:assert/strict";
-import { assetFor, managedSettingsPath, mergeHooks, SERENA_HOOKS } from "./bootstrap.mjs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { assetFor, claudeSettingsFiles, managedSettingsPath, mergeHooks, SERENA_HOOKS, writeSettings } from "./bootstrap.mjs";
 
 // Per-platform asset names. Getting one wrong downloads a 404 page and extracts nothing.
 assert.match(assetFor("uv", "linux", "x64").file, /x86_64-unknown-linux-gnu\.tar\.gz$/);
@@ -34,4 +37,43 @@ assert.equal(withOthers.hooks.SessionStart[0].hooks[0].command, "beep");
 assert.equal(managedSettingsPath("win32"), "C:\\Program Files\\ClaudeCode\\managed-settings.json");
 assert.equal(managedSettingsPath("linux"), null);
 
-console.log("ok — 10 checks");
+const fakeHome = mkdtempSync(join(tmpdir(), "bootstrap-"));
+const fakeAppData = join(fakeHome, "AppData");
+for (const [id, withSettings] of [["p1", true], ["p2", false]]) {
+  mkdirSync(join(fakeAppData, "orca", "claude-profiles", id, "home"), { recursive: true });
+  if (withSettings) writeFileSync(join(fakeAppData, "orca", "claude-profiles", id, "home", "settings.json"), "{}");
+}
+assert.deepEqual(claudeSettingsFiles(fakeHome, fakeAppData), [
+  join(fakeHome, ".claude", "settings.json"),
+  join(fakeAppData, "orca", "claude-profiles", "p1", "home", "settings.json"),
+]);
+assert.deepEqual(claudeSettingsFiles(join(fakeHome, "nobody"), undefined), [join(fakeHome, "nobody", ".claude", "settings.json")]);
+const savedXdg = process.env.XDG_CONFIG_HOME;
+try {
+  process.env.XDG_CONFIG_HOME = fakeAppData;
+  assert.deepEqual(claudeSettingsFiles(fakeHome, undefined), claudeSettingsFiles(fakeHome, fakeAppData));
+  assert.deepEqual(claudeSettingsFiles(fakeHome, join(fakeHome, "other")), [join(fakeHome, ".claude", "settings.json")]);
+  delete process.env.XDG_CONFIG_HOME;
+  const defaultSettings = join(fakeHome, ".config", "orca", "claude-profiles", "default", "home", "settings.json");
+  mkdirSync(dirname(defaultSettings), { recursive: true });
+  writeFileSync(defaultSettings, "{}");
+  assert.deepEqual(claudeSettingsFiles(fakeHome, undefined), [join(fakeHome, ".claude", "settings.json"), defaultSettings]);
+} finally {
+  if (savedXdg === undefined) delete process.env.XDG_CONFIG_HOME;
+  else process.env.XDG_CONFIG_HOME = savedXdg;
+}
+const settingsFile = join(fakeHome, ".claude", "settings.json");
+const backup = `${settingsFile}.bak-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+writeSettings(settingsFile, { first: true });
+assert.deepEqual(JSON.parse(readFileSync(settingsFile, "utf8")), { first: true });
+assert.equal(existsSync(backup), false);
+writeSettings(settingsFile, { second: true });
+assert.deepEqual(JSON.parse(readFileSync(backup, "utf8")), { first: true });
+assert.deepEqual(JSON.parse(readFileSync(settingsFile, "utf8")), { second: true });
+writeSettings(settingsFile, { third: true });
+assert.deepEqual(JSON.parse(readFileSync(backup, "utf8")), { first: true });
+assert.deepEqual(JSON.parse(readFileSync(settingsFile, "utf8")), { third: true });
+assert.equal(existsSync(`${settingsFile}.tmp`), false);
+rmSync(fakeHome, { recursive: true, force: true });
+
+console.log("ok — 24 checks");
