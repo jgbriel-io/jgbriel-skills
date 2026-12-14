@@ -67,7 +67,27 @@
       "mcp__claude_ai_Notion",
       "mcp__claude_ai_Slack",
       "mcp__claude_ai_Windsor_ai",
-      "mcp__claude_ai_monday_com"
+      "mcp__claude_ai_monday_com",
+      "mcp__plugin_socraticode_socraticode__codebase_graph_visualize",
+      "mcp__plugin_socraticode_socraticode__codebase_context_search",
+      "mcp__plugin_socraticode_socraticode__codebase_impact",
+      "mcp__plugin_socraticode_socraticode__codebase_prune",
+      "mcp__plugin_socraticode_socraticode__codebase_flow",
+      "mcp__plugin_socraticode_socraticode__codebase_graph_build",
+      "mcp__plugin_socraticode_socraticode__codebase_watch",
+      "mcp__plugin_socraticode_socraticode__codebase_symbol",
+      "mcp__plugin_socraticode_socraticode__codebase_symbols",
+      "mcp__plugin_socraticode_socraticode__codebase_context",
+      "mcp__plugin_socraticode_socraticode__codebase_context_index",
+      "mcp__plugin_socraticode_socraticode__codebase_graph_query",
+      "mcp__plugin_socraticode_socraticode__codebase_graph_remove",
+      "mcp__plugin_socraticode_socraticode__codebase_remove",
+      "mcp__plugin_socraticode_socraticode__codebase_stop",
+      "mcp__plugin_socraticode_socraticode__codebase_context_remove",
+      "mcp__plugin_socraticode_socraticode__codebase_graph_stats",
+      "mcp__plugin_socraticode_socraticode__codebase_graph_circular",
+      "mcp__plugin_socraticode_socraticode__codebase_about",
+      "mcp__plugin_socraticode_socraticode__codebase_list_projects"
     ]
   },
   "deniedMcpServers": [
