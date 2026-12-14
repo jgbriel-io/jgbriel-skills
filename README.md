@@ -327,13 +327,18 @@ codex plugin marketplace add jgbriel-io/jgbriel-skills
 codex plugin add jgbriel-skills@jgbriel
 ```
 
-From a clone, for Codex or Cursor, one script links the skills into
-`~/.agents/skills`, generates the subagents, the global rules and the MCP servers
-for both, and merges the dangerous-command guard into their hooks:
+From a clone, for Codex or Cursor, one script links core skills into
+`~/.agents/skills/`, generates subagents, global rules and MCP servers, and merges
+the dangerous-command guard into their hooks. Pass `--repos <dir>` for each repository
+or parent directory to link non-core skills enabled in each repository’s committed
+`.claude/settings.json` into its `.agents/skills/`. Discovery scans at most four levels,
+skipping dot-folders and `node_modules`, and stops at each repository. The script adds
+`/.agents/skills/` to Git’s `info/exclude`, never `.gitignore`. Without `--repos`,
+repository linking is skipped.
 
 ```bash
-node scripts/link-agents.mjs --dry-run
-node scripts/link-agents.mjs
+node scripts/link-agents.mjs --dry-run --repos <projects-dir>
+node scripts/link-agents.mjs --repos <projects-dir> --repos <another-repo>
 ```
 
 What each agent reads, per component, and what does not carry over:

@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "jgbriel-skills",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "João Gabriel",
         "url": "https://github.com/jgbriel-io"
@@ -79,7 +79,7 @@
     },
     {
       "name": "jgbriel-dev",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "João Gabriel",
         "url": "https://github.com/jgbriel-io"
@@ -136,7 +136,7 @@
     },
     {
       "name": "jgbriel-vault",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "João Gabriel",
         "url": "https://github.com/jgbriel-io"
@@ -159,7 +159,7 @@
     },
     {
       "name": "jgbriel-tcc",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "João Gabriel",
         "url": "https://github.com/jgbriel-io"
@@ -182,7 +182,7 @@
     },
     {
       "name": "jgbriel-meta",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "João Gabriel",
         "url": "https://github.com/jgbriel-io"
