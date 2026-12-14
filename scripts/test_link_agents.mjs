@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,7 +87,6 @@ const home = mkdtempSync(join(tmpdir(), "link-agents-"));
 try {
   mkdirSync(join(home, ".codex"), { recursive: true });
   mkdirSync(join(home, ".cursor"), { recursive: true });
-  mkdirSync(join(home, ".claude"), { recursive: true });
   mkdirSync(join(home, ".agents", "skills", "caveman"), { recursive: true });
   writeFileSync(join(home, ".agents", "skills", "caveman", "SKILL.md"), "---\nname: caveman\n---\nDrop articles.\n");
   const elsewhere = join(home, "elsewhere");
@@ -107,6 +106,10 @@ try {
 
   const first = run();
   assert.equal(first.status, 0, first.stderr + first.stdout);
+  const guides = join(home, ".claude", "guides");
+  const repoGuides = realpathSync(fileURLToPath(new URL("../claude/guides", import.meta.url)));
+  assert.ok(existsSync(guides) && lstatSync(guides).isSymbolicLink(), "guides linked");
+  assert.equal(realpathSync(guides), repoGuides, "guides resolve to this repo");
   const skills = readdirSync(join(home, ".agents", "skills"));
   assert.ok(skills.length > 80 && lstatSync(join(home, ".agents", "skills", "diagnose")).isSymbolicLink(), "skills linked");
   assert.equal(realpathSync(join(home, ".agents", "skills", "commit")), realpathSync(join(elsewhere, "commit")), "foreign link with a fleet name kept");
@@ -132,6 +135,26 @@ try {
   const second = run();
   assert.equal(second.status, 0, second.stderr);
   assert.equal(snapshot(), before, "second run changed something");
+  assert.equal(realpathSync(guides), repoGuides, "second run kept the guides link");
+  assert.match(second.stdout, /= Claude guides/);
+
+  unlinkSync(guides);
+  symlinkSync(join(elsewhere, "missing-guides"), guides, linkType);
+  const repaired = run();
+  assert.equal(repaired.status, 0, repaired.stderr + repaired.stdout);
+  assert.equal(realpathSync(guides), repoGuides, "broken guides link replaced");
+  unlinkSync(guides);
+  symlinkSync(elsewhere, guides, linkType);
+  const foreign = run();
+  assert.equal(foreign.status, 0, foreign.stderr + foreign.stdout);
+  assert.equal(realpathSync(guides), realpathSync(elsewhere), "foreign guides link kept");
+  assert.match(foreign.stdout, /! Claude guides/);
+  unlinkSync(guides);
+  mkdirSync(guides);
+  const directory = run();
+  assert.equal(directory.status, 0, directory.stderr + directory.stdout);
+  assert.ok(!lstatSync(guides).isSymbolicLink(), "real guides directory kept");
+  assert.match(directory.stdout, /! Claude guides/);
 
   const configPath = join(home, ".codex", "config.toml");
   writeFileSync(configPath, "project_doc_max_bytes = 1000\n" + readFileSync(configPath, "utf8"));

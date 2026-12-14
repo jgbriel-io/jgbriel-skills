@@ -36,12 +36,57 @@ export function checkAgent(toolInput, sessionModel) {
   return null;
 }
 
-const CODEX_EXEC = /^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?(?:npx\s+)?(?:\S*[\\/])?codex(?:\.exe|\.cmd)?\s+(?:exec|e)(?=\s|$)/;
+const CODEX_EXEC = /^\s*(?:(?:(?:do|then|else|time|nohup|env|exec|!|\{)\s+)|(?:\w+=\S*\s+)|(?:(?:xargs|timeout|npx)\s+(?:\S+\s+)*?))*(?:\S*[\\/])?codex(?:\.exe|\.cmd)?\s+(?:exec|e)(?=\s|$)/;
 const MODEL_FLAG = /\s(?:-m|--model)(?:\s+|=)\S+/;
 const EFFORT_FLAG = /model_reasoning_effort\s*=\s*\S+/;
 
+function commandSegments(command) {
+  const source = command.replace(/\\\r?\n/g, " ");
+  const heredocs = [];
+  let text = "";
+  let quote = null;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === "\\" && quote !== "'" && i + 1 < source.length) {
+      text += char + source[++i].replace(/[;|&()`\n]/g, " ");
+      continue;
+    }
+    if (quote) {
+      if (char === quote) quote = null;
+      text += char.replace(/[;|&()`\n]/g, " ");
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      text += char;
+      continue;
+    }
+    if (source.startsWith("<<", i)) {
+      const heredoc = source.slice(i).match(/^<<(-?)[ \t]*(?:'([^']+)'|"([^"]+)"|(\w+))/);
+      if (heredoc) {
+        heredocs.push({ delimiter: heredoc[2] ?? heredoc[3] ?? heredoc[4], tabs: heredoc[1] === "-" });
+        text += " ";
+        i += heredoc[0].length - 1;
+        continue;
+      }
+    }
+    text += char;
+    if (char === "\n" && heredocs.length) {
+      for (const { delimiter, tabs } of heredocs.splice(0)) {
+        while (i + 1 < source.length) {
+          const end = source.indexOf("\n", i + 1);
+          const line = source.slice(i + 1, end === -1 ? source.length : end).replace(/\r$/, "");
+          i = end === -1 ? source.length : end;
+          if ((tabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
+        }
+      }
+    }
+  }
+  return text.split(/&&|\|\||[;&|\n()`]|\$\(/);
+}
+
 export function checkCodex(command) {
-  for (const segment of (command ?? "").split(/&&|\|\||[;|\n(`]|\$\(/)) {
+  for (const segment of commandSegments(command ?? "")) {
     if (!CODEX_EXEC.test(segment)) continue;
     const missing = [];
     if (!MODEL_FLAG.test(segment)) missing.push("-m <model>");

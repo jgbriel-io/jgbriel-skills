@@ -16,7 +16,7 @@ Prompted by subagents and Codex runs that inherited the session's Opus or the CL
 
 _Previously revised: 2026-12-11 — §16: a milestone repo deletes its old `domain:` label definitions once
 every labelled issue sits in its milestone, instead of keeping them for history. Prompted by
-whitelabel-crm, where the labels only duplicated the milestones._
+a pipeline repo, where the labels only duplicated the milestones._
 
 _Previously revised: 2026-12-10 — §11: "verify before claiming done" (adapted from obra/superpowers'
 `verification-before-completion`, MIT) replaces the default `fable-method` loop, which left the
@@ -49,13 +49,13 @@ closed-issue history. Prompted by a pipeline repo's decision._
 _Previously revised: 2026-09-16 — rewrote §12's first rule: UI testing is no longer the user's
 sole responsibility. Where a browser tier exists, a screen change carries a Playwright spec and
 Claude starts the local stack to run it; `tsc --noEmit` is explicitly not sign-off for a screen.
-Prompted by whitelabel-crm having shipped two modules of UI with no test that ever rendered a page
+Prompted by a pipeline repo having shipped two modules of UI with no test that ever rendered a page
 (decision 270, issue #203)._
 
 _Previously revised: 2026-09-08 — added a sixth `state:` value, `blocked-by-module`, for an issue waiting
 on another module of the same project landing as code — distinct from `needs-info` (third party)
 and from a bare `depends_on` (frontmatter, invisible on a `state:`-filtered board). Prompted by
-whitelabel-crm issue #72 (decision 256)._
+one pipeline repo's issue #72 (decision 256)._
 
 _Previously revised: 2026-08-29 — added §16 (issue labels): one prefixed four-axis taxonomy across the six
 pipeline repos, replacing a per-repo improvised vocabulary. The `state:` axis adopts the `triage`

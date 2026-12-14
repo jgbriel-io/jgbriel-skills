@@ -39,6 +39,38 @@ assert.equal(decision(checkCodex("codex login")), "allow");
 assert.equal(decision(checkCodex("grep -n 'codex exec' CLAUDE.md")), "allow");
 assert.equal(decision(checkCodex("git log --oneline")), "allow");
 
+assert.equal(decision(checkCodex("for f in a b; do codex exec 'x'; done")), "deny");
+assert.equal(decision(checkCodex("if true; then codex exec 'x'; fi")), "deny");
+assert.equal(decision(checkCodex("if false; then echo no; else codex exec 'x'; fi")), "deny");
+assert.equal(decision(checkCodex("time codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("nohup codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("! codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("{ codex exec 'x'; }")), "deny");
+assert.equal(decision(checkCodex("env codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("env VAR=value OTHER=value codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("VAR=value codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("exec codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("xargs -I{} codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("timeout -k 5 120 codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("npx -y @openai/codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("sleep 1 & codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("codex exec \\\n  -m gpt-6.1-sol -c model_reasoning_effort=low 'x'")), "allow");
+assert.equal(decision(checkCodex("codex exec \\\r\n  -m gpt-6.1-sol -c model_reasoning_effort=low 'x'")), "allow");
+assert.equal(decision(checkCodex("codex exec 'fix (bug); now' -m a -c model_reasoning_effort=low")), "allow");
+assert.equal(decision(checkCodex('codex exec "fix (bug); | & ) `\nnow" -m a -c "model_reasoning_effort=low"')), "allow");
+assert.equal(decision(checkCodex("codex exec 'fix | & ) `\nnow' -m a -c model_reasoning_effort=low")), "allow");
+assert.equal(decision(checkCodex("codex exec 'fix (bug); now' -c model_reasoning_effort=low")), "deny");
+assert.equal(decision(checkCodex("git commit -F - <<EOF\ncodex exec 'x'\nEOF")), "allow");
+assert.equal(decision(checkCodex("git commit -F - <<'EOF'\ncodex exec 'x'\nEOF")), "allow");
+assert.equal(decision(checkCodex('git commit -F - <<"EOF"\ncodex exec "x"\nEOF')), "allow");
+assert.equal(decision(checkCodex("git commit -F - <<-EOF\n\tcodex exec 'x'\n\tEOF")), "allow");
+assert.equal(decision(checkCodex("codex exec -m a -c model_reasoning_effort=low - <<'EOF'\nprompt\nEOF")), "allow");
+assert.equal(decision(checkCodex("codex exec -c model_reasoning_effort=low - <<'EOF'\n-m a\nEOF")), "deny");
+assert.equal(decision(checkCodex("cat <<'EOF'\ncodex exec 'ignored'\nEOF\ncodex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("cat <<EOF\r\ncodex exec 'ignored'\r\nEOF\r\ncodex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("npx -y @openai/codex exec -m a -c model_reasoning_effort=low 'x'")), "allow");
+assert.equal(decision(checkCodex("env VAR=value timeout -k 5 120 /usr/bin/codex.exe exec -m a -c model_reasoning_effort=low 'x'")), "allow");
+
 assert.equal(decision(evaluate({ tool_name: "Task", tool_input: {}, model: OPUS })), "deny");
 assert.equal(decision(evaluate({ tool_name: "Read", tool_input: {} })), "allow");
 

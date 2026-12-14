@@ -298,11 +298,25 @@ function linkAgents(codexHome, cursorHome) {
 function linkGuides() {
   const src = join(REPO, "claude", "guides");
   const path = join(HOME, ".claude", "guides");
-  if (existsSync(path)) {
-    const same = realpathSync(path) === realpathSync(src);
-    return say("Claude guides", same ? "skip" : "warn", same ? slash(path) : `${slash(path)} exists and is not linked here, left alone`);
+  let entry;
+  try {
+    entry = lstatSync(path);
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
   }
-  if (!DRY) symlinkSync(src, path, WIN ? "junction" : "dir");
+  if (entry) {
+    const link = entry.isSymbolicLink();
+    const resolves = existsSync(path);
+    const same = link && resolves && realpathSync(path) === realpathSync(src);
+    if (same || !link || resolves) {
+      return say("Claude guides", same ? "skip" : "warn", same ? slash(path) : `${slash(path)} exists and is not linked here, left alone`);
+    }
+    if (!DRY) unlinkSafe(path);
+  }
+  if (!DRY) {
+    mkdirSync(dirname(path), { recursive: true });
+    symlinkSync(src, path, WIN ? "junction" : "dir");
+  }
   say("Claude guides", "ok", `${slash(path)} -> claude/guides`);
 }
 

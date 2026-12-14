@@ -26,7 +26,7 @@ The sixth, `blocked-by-module`, sits outside that mapping — see below.
   **not** this — that is ordering, already carried by the frontmatter, and it does not change an
   issue's state.
 - **`blocked-by-module`** — waits on another module of **this project's own codebase** landing as
-  actual code, not on a third party and not on a human-only step. Added by whitelabel-crm decision
+  actual code, not on a third party and not on a human-only step. Added by one pipeline repo's decision
   256 (2026-09-08, `docs/decisions/decisions.md`) because `depends_on` alone is frontmatter,
   invisible to a `state:`-filtered board, and forcing this case into `needs-info` would make an
   internal wait indistinguishable from an external one. Name it after the shape of the block, not
@@ -61,10 +61,10 @@ The sixth, `blocked-by-module`, sits outside that mapping — see below.
   list of milestone titles. There, every open issue belongs to **exactly one** milestone from that
   list and no new issue gets a `domain:` label. Once every issue that carried a `domain:` label sits
   in its milestone, delete the old label definitions: the milestone is the only domain record,
-  closed issues included (whitelabel-crm, 2026-12-11). Every other repo keeps labels.
+  closed issues included (a pipeline repo, 2026-12-11). Every other repo keeps labels.
 
 - **`sprint:` is delivery order, not domain or urgency.** A repo opts in by declaring its values in
-  its `CLAUDE.md`/`AGENTS.md` (whitelabel-crm, 2026-12-09: the road to the MVP). It never replaces
+  its `CLAUDE.md`/`AGENTS.md` (a pipeline repo, 2026-12-09: the road to the MVP). It never replaces
   the `domain:` milestone, because GitHub allows one milestone per issue. A sprint ends when its
   exit criterion is met, not on a date.
 

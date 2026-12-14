@@ -14,7 +14,7 @@
  * after a partial failure is the normal way to use it.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync } from "node:fs";
 import { homedir, platform, arch, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -121,11 +121,19 @@ export const TIER_HOOK = (node, script) => ({
 export const managedSettingsPath = (plat) => (plat === "win32" ? "C:\\Program Files\\ClaudeCode\\managed-settings.json" : null);
 
 export function claudeSettingsFiles(home, appData) {
-  const profiles = join(appData ?? join(home, ".config"), "orca", "claude-profiles");
+  const profiles = join(appData ?? process.env.XDG_CONFIG_HOME ?? join(home, ".config"), "orca", "claude-profiles");
   const orca = existsSync(profiles)
     ? readdirSync(profiles).map((d) => join(profiles, d, "home", "settings.json")).filter((f) => existsSync(f))
     : [];
   return [join(home, ".claude", "settings.json"), ...orca];
+}
+
+export function writeSettings(file, settings) {
+  mkdirSync(dirname(file), { recursive: true });
+  const backup = `${file}.bak-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+  if (existsSync(file) && !existsSync(backup)) copyFileSync(file, backup);
+  writeFileSync(`${file}.tmp`, JSON.stringify(settings, null, 2));
+  renameSync(`${file}.tmp`, file);
 }
 
 /**
@@ -295,8 +303,7 @@ async function main() {
       if (!added.length) say("serena hooks", "skip", "all 4 already present");
       else if (DRY) say("serena hooks", "ok", `would add ${added.length} entries to settings.json`);
       else {
-        mkdirSync(join(HOME, ".claude"), { recursive: true });
-        writeFileSync(SETTINGS, JSON.stringify(settings, null, 2));
+        writeSettings(SETTINGS, settings);
         say("serena hooks", "ok", `${added.length} added`);
       }
     } catch (e) {
@@ -305,21 +312,24 @@ async function main() {
   }
 
   const script = fileURLToPath(new URL("../hooks/require-subagent-tier.mjs", import.meta.url)).replaceAll("\\", "/");
-  for (const file of claudeSettingsFiles(HOME, process.env.APPDATA)) {
-    const label = `subagent tier hook (${file === SETTINGS ? "~/.claude" : file.split(/[\\/]/).at(-3)})`;
-    try {
-      const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-      const added = mergeHooks(settings, TIER_HOOK(process.execPath.replaceAll("\\", "/"), script));
-      if (!added.length) say(label, "skip", "already present");
-      else if (DRY) say(label, "ok", "would add it to settings.json");
-      else {
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, JSON.stringify(settings, null, 2));
-        say(label, "ok", "added");
+  try {
+    for (const file of claudeSettingsFiles(HOME, process.env.APPDATA)) {
+      const label = `subagent tier hook (${file === SETTINGS ? "~/.claude" : file.split(/[\\/]/).at(-3)})`;
+      try {
+        const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+        const added = mergeHooks(settings, TIER_HOOK(process.execPath.replaceAll("\\", "/"), script));
+        if (!added.length) say(label, "skip", "already present");
+        else if (DRY) say(label, "ok", "would add it to settings.json");
+        else {
+          writeSettings(file, settings);
+          say(label, "ok", "added");
+        }
+      } catch (e) {
+        say(label, "fail", e.message);
       }
-    } catch (e) {
-      say(label, "fail", e.message);
     }
+  } catch (e) {
+    say("subagent tier hook", "fail", e.message);
   }
 
   console.log("\nsettings");
