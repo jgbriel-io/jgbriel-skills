@@ -20,7 +20,7 @@
 set -uo pipefail
 
 # A PLUGIN skill does not shadow anything: it is listed under its own namespace,
-# so a project `tdd` and a plugin `tdd` coexist as `tdd` and `jgbriel-skills:tdd`.
+# so a project `tdd` and a plugin `tdd` coexist as `tdd` and `jgbriel-dev:tdd`.
 # Measured, not assumed -- a project skill and a fleet skill with the same name
 # were both offered in the same session. The plugin cache is therefore not
 # scanned; only unnamespaced personal scope can take a project skill's name.

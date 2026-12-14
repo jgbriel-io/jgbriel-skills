@@ -15,7 +15,7 @@ template for each. Copy the template, delete the comments, fill it in.
 | Domain context file | `<repo>/CONTEXT.md`, `docs/DESIGN.md`, `docs/adr/*.md` | On demand, when a skill/agent reads it | [CONTEXT-FILE.template.md](CONTEXT-FILE.template.md) + `../../templates/CONTEXT.template.md` |
 | `settings.json` | `~/.claude/settings.json` (real) | Harness config: permissions, hooks, plugins, model | `../settings.template.json` |
 | `.mcp.json` | **project root only** | MCP servers (use `${VAR}` for secrets). NOT read from `~/.claude/` — user-scope servers live in `~/.claude.json` via `claude mcp add -s user` | — |
-| Hooks | `hooks/*.mjs` no repo, declarados no `plugin.json` | No evento declarado (PreToolUse, SessionStart, Stop) | exemplos reais em `../../hooks/` |
+| Hooks | `hooks/*.mjs` no repo, declarados na entrada `jgbriel-skills` de `.claude-plugin/marketplace.json` | No evento declarado (PreToolUse, Stop) | exemplos reais em `../../hooks/` |
 
 ## Rules of thumb
 

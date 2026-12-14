@@ -137,9 +137,10 @@ submission.
 /skill-sync             → pulls upstream without losing the local adaptation
 ```
 
-Publishing is the step nobody remembers: the folder goes into the `skills` list
-in `plugin.json`, `version` goes up, and only then does `claude plugin update`
-carry it to the machine. Without the bump the new skill exists nowhere.
+Publishing requires the folder in exactly one entry's `skills` list in
+`.claude-plugin/marketplace.json`. Core paths start with `./skills/`; other entries
+use `./` relative to `skills/`. Bump all five versions together, then run
+`claude plugin update` for each installed plugin. Without the bump, updates carry no changes.
 
 ---
 

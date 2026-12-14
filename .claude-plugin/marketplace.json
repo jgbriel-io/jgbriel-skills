@@ -8,9 +8,196 @@
   "plugins": [
     {
       "name": "jgbriel-skills",
+      "version": "1.1.0",
+      "author": {
+        "name": "João Gabriel",
+        "url": "https://github.com/jgbriel-io"
+      },
+      "repository": "https://github.com/jgbriel-io/jgbriel-skills",
+      "strict": false,
+      "category": "engineering",
+      "description": "The work loop: plan, implement, review, ship, plus delivery and vault basics. Always on.",
       "source": "./",
-      "description": "The complete Claude Code fleet — skills, agents and hooks: the work loop, per-stack conventions, security, DevOps, the TCC and personal tooling.",
-      "category": "engineering"
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "HOOK_ROOT=$(printf %s \"${CLAUDE_PLUGIN_ROOT}\" | sed 's|^/\\([a-zA-Z]\\)/|\\1:/|'); node \"$HOOK_ROOT/hooks/guard-dangerous-bash.mjs\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ],
+        "Stop": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "printf '\\a'"
+              }
+            ]
+          }
+        ]
+      },
+      "skills": [
+        "./skills/core-loop/branch",
+        "./skills/core-loop/codebase-design",
+        "./skills/core-loop/codebase-memory",
+        "./skills/core-loop/commit",
+        "./skills/core-loop/diagnose",
+        "./skills/core-loop/diff",
+        "./skills/core-loop/discuss",
+        "./skills/core-loop/domain-modeling",
+        "./skills/core-loop/grill-me",
+        "./skills/core-loop/handoff",
+        "./skills/core-loop/implement",
+        "./skills/core-loop/map",
+        "./skills/core-loop/plan",
+        "./skills/core-loop/pr-acceptance",
+        "./skills/core-loop/research",
+        "./skills/core-loop/review",
+        "./skills/core-loop/scope",
+        "./skills/core-loop/status",
+        "./skills/core-loop/sync",
+        "./skills/core-loop/undo",
+        "./skills/core-loop/where",
+        "./skills/core-loop/why",
+        "./skills/core-loop/wip",
+        "./skills/delivery/docs-writing",
+        "./skills/delivery/to-issues",
+        "./skills/delivery/to-prd",
+        "./skills/delivery/triage",
+        "./skills/delivery/wish",
+        "./skills/devops/land-prs",
+        "./skills/devops/resolving-merge-conflicts",
+        "./skills/devops/ship-pr",
+        "./skills/vault/obsidian-vault"
+      ]
+    },
+    {
+      "name": "jgbriel-dev",
+      "version": "1.1.0",
+      "author": {
+        "name": "João Gabriel",
+        "url": "https://github.com/jgbriel-io"
+      },
+      "repository": "https://github.com/jgbriel-io/jgbriel-skills",
+      "strict": false,
+      "category": "engineering",
+      "description": "Per-stack conventions for code repositories: backend, data, frontend, quality, security, DevOps.",
+      "source": "./skills",
+      "skills": [
+        "./backend/api-design",
+        "./backend/backend-service-conventions",
+        "./backend/background-jobs",
+        "./backend/caching-strategy",
+        "./backend/input-validation",
+        "./backend/rate-limiting",
+        "./data/backup-restore",
+        "./data/postgres-conventions",
+        "./data/query-performance",
+        "./data/safe-migrations",
+        "./data/seed-data",
+        "./data/supabase-postgres",
+        "./devops/ci-cd-pipeline",
+        "./devops/container-conventions",
+        "./devops/environment-config",
+        "./devops/error-tracking",
+        "./devops/health-checks-metrics",
+        "./devops/project-deploy",
+        "./devops/rollback-runbook",
+        "./devops/setup-pre-commit",
+        "./devops/stack-scaffold",
+        "./devops/structured-logging",
+        "./frontend/accessibility-audit",
+        "./frontend/client-state-management",
+        "./frontend/design-md-library",
+        "./frontend/error-ux",
+        "./frontend/forms-validation",
+        "./frontend/frontend-conventions",
+        "./frontend/react-best-practices",
+        "./frontend/supabase-hooks",
+        "./frontend/tanstack-query-patterns",
+        "./frontend/web-perf",
+        "./quality/code-reviewer",
+        "./quality/e2e-testing",
+        "./quality/integration-testing",
+        "./quality/tdd",
+        "./security/auth-patterns",
+        "./security/dependency-audit",
+        "./security/lgpd-checklist",
+        "./security/multi-tenant-isolation-audit",
+        "./security/secrets-management",
+        "./security/security-review-checklist"
+      ]
+    },
+    {
+      "name": "jgbriel-vault",
+      "version": "1.1.0",
+      "author": {
+        "name": "João Gabriel",
+        "url": "https://github.com/jgbriel-io"
+      },
+      "repository": "https://github.com/jgbriel-io/jgbriel-skills",
+      "strict": false,
+      "category": "engineering",
+      "description": "Vault-only tooling: project planning, career, estimation, proposals, postmortems.",
+      "source": "./skills",
+      "skills": [
+        "./career/cv-sync",
+        "./career/job-description-analyzer",
+        "./career/resume-tailor",
+        "./delivery/estimation",
+        "./delivery/incident-postmortem",
+        "./delivery/proposta-comercial",
+        "./vault/project-kickoff",
+        "./vault/project-planner"
+      ]
+    },
+    {
+      "name": "jgbriel-tcc",
+      "version": "1.1.0",
+      "author": {
+        "name": "João Gabriel",
+        "url": "https://github.com/jgbriel-io"
+      },
+      "repository": "https://github.com/jgbriel-io/jgbriel-skills",
+      "strict": false,
+      "category": "engineering",
+      "description": "TCC (undergraduate thesis) writing and review skills.",
+      "source": "./skills",
+      "skills": [
+        "./tcc/tcc-auditoria-banca",
+        "./tcc/tcc-defesa",
+        "./tcc/tcc-fragmentos",
+        "./tcc/tcc-grill",
+        "./tcc/tcc-rascunho",
+        "./tcc/tcc-revisao-impessoal",
+        "./tcc/tcc-revisar",
+        "./tcc/tcc-status"
+      ]
+    },
+    {
+      "name": "jgbriel-meta",
+      "version": "1.1.0",
+      "author": {
+        "name": "João Gabriel",
+        "url": "https://github.com/jgbriel-io"
+      },
+      "repository": "https://github.com/jgbriel-io/jgbriel-skills",
+      "strict": false,
+      "category": "engineering",
+      "description": "Tooling for maintaining this skills repository.",
+      "source": "./skills",
+      "skills": [
+        "./meta/skill-audit",
+        "./meta/skill-sync",
+        "./meta/wizard",
+        "./meta/writing-great-skills"
+      ]
     }
   ]
 }

@@ -12,10 +12,10 @@ One fleet for three agents: Claude Code, Codex, Cursor. `skills/` is the source 
 
 ## Rules
 
-- A new skill needs its path in `.claude-plugin/plugin.json` `skills`. Then regenerate: `python3 scripts/gen-inventory.py` and `node scripts/gen-openai-yaml.mjs`.
+- A new skill needs its path in exactly one entry's `skills` list in `.claude-plugin/marketplace.json`. Core paths start with `./skills/`; non-core paths start with `./` relative to `skills/`. Then regenerate: `python3 scripts/gen-inventory.py` and `node scripts/gen-openai-yaml.mjs`.
 - Skill bodies stay harness-neutral: write `<arguments>`, never `$ARGUMENTS`, and name no Claude-only tool. `allowed-tools`, `argument-hint` and `model` in frontmatter are Claude-only and harmless elsewhere.
 - Plugin hooks and `${CLAUDE_PLUGIN_ROOT}` paths are Claude-only: a hook other agents should run goes through `scripts/link-agents.mjs`.
-- Bump `version` in `.claude-plugin/plugin.json` with any change users should receive.
+- Bump every entry's `version` together in `.claude-plugin/marketplace.json` with any change users should receive.
 - The repo is public: no client or project repo names, no machine paths.
 
 ## Checks

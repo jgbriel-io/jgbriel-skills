@@ -6,12 +6,12 @@ What each agent reads, per component. Checked 2026-10-09 against Codex CLI 0.162
 
 | Component | Source here | Claude Code | Codex | Cursor |
 |---|---|---|---|---|
-| Skills | `skills/<category>/<name>/` | the plugin | the plugin, or `~/.agents/skills` links | `~/.agents/skills` links |
-| User-invoked skills (the old slash commands) | same, with `disable-model-invocation: true` | `/jgbriel-skills:<name>` | `allow_implicit_invocation: false` in `agents/openai.yaml` | `disable-model-invocation` is honoured |
-| Subagents | `agents/*.md` | the plugin | generated `~/.codex/agents/<name>.toml` | generated `~/.cursor/agents/<name>.md` |
+| Skills | `skills/<category>/<name>/` | the five plugins | the five plugins, or `~/.agents/skills` links | `~/.agents/skills` links |
+| User-invoked skills (the old slash commands) | same, with `disable-model-invocation: true` | `/<plugin>:<name>` (for example `/jgbriel-dev:tdd`; core keeps `jgbriel-skills`) | `allow_implicit_invocation: false` in `agents/openai.yaml` | `disable-model-invocation` is honoured |
+| Subagents | `agents/*.md` | core plugin only | generated `~/.codex/agents/<name>.toml` | generated `~/.cursor/agents/<name>.md` |
 | Global rules | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | generated `~/.codex/AGENTS.md` | none on disk: Settings, User Rules, by hand |
 | MCP servers | the table in `scripts/link-agents.mjs` | `claude mcp add` | managed block in `~/.codex/config.toml` | `~/.cursor/mcp.json` |
-| Dangerous-command guard | `hooks/guard-dangerous-bash.mjs` | `plugin.json` hook | `~/.codex/hooks.json`, trusted once with `/hooks` | `~/.cursor/hooks.json`, `preToolUse` on `Shell` |
+| Dangerous-command guard | `hooks/guard-dangerous-bash.mjs` | `jgbriel-skills` hook in `.claude-plugin/marketplace.json` | `~/.codex/hooks.json`, trusted once with `/hooks` | `~/.cursor/hooks.json`, `preToolUse` on `Shell` |
 | Always-on modes (caveman, ponytail) | the installed skills, read at run time by `hooks/inject-mode.mjs` | each plugin's own hooks | `SessionStart` hook running `inject-mode.mjs` | `sessionStart` hook returning `additional_context` |
 | A repo's own Bash gates | `<repo>/.claude/settings.json` `PreToolUse` | read natively | `PreToolUse` hook running `hooks/project-pretooluse.mjs` | not mirrored |
 | Per-project memory | `~/.claude/projects/<slug>/memory/MEMORY.md` | read natively | `SessionStart` hook running `hooks/inject-memory.mjs` | not mirrored |
@@ -23,15 +23,20 @@ What each agent reads, per component. Checked 2026-10-09 against Codex CLI 0.162
 
 | Agent | Route | Updates itself |
 |---|---|---|
-| Claude Code | `claude plugin marketplace add jgbriel-io/jgbriel-skills`, then `claude plugin install jgbriel-skills@jgbriel` | on a `version` bump |
+| Claude Code | `claude plugin marketplace add jgbriel-io/jgbriel-skills`, then `claude plugin install jgbriel-skills@jgbriel`, `claude plugin install jgbriel-dev@jgbriel`, `claude plugin install jgbriel-vault@jgbriel`, `claude plugin install jgbriel-tcc@jgbriel`, `claude plugin install jgbriel-meta@jgbriel` | on a `version` bump |
 | Codex | `codex plugin marketplace add jgbriel-io/jgbriel-skills`, then `codex plugin add jgbriel-skills@jgbriel` | on a `version` bump |
 | Codex or Cursor, from a clone | `node scripts/link-agents.mjs` | never needs to: the links point into the clone |
+
+For Claude Code, keep `jgbriel-skills` enabled. Set the other four plugins to `false` in the user
+`settings.json` `enabledPlugins`. Enable each needed plugin in the repository's committed
+`.claude/settings.json`, for example `"jgbriel-dev@jgbriel": true` under `enabledPlugins`.
+Worktrees inherit that setting.
 
 Pick one route per agent. The plugin and the links together list every skill twice. The plugin route carries skills only; subagents, global rules, MCP servers and hooks come from the script.
 
 ## Not portable
 
-- `context-mode-cache-heal.mjs` and the `Stop` bell: they repair and signal the Claude plugin cache.
+- The `Stop` bell signals completion in Claude Code.
 - claude.ai connectors (Figma, Gmail, Drive, Calendar): they belong to the Claude account.
 - `allowed-tools` pre-approvals: Codex and Cursor ask for approval by their own rules.
 - `model: haiku` on an agent or skill: dropped, so the agent inherits the session model. Codex can set `agents.default_subagent_model`.
