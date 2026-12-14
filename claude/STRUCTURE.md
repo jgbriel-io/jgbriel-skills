@@ -5,12 +5,11 @@
 
 ---
 
-## 1. Two machines, one plugin
+## 1. Two machines, five plugins
 
-The repo **is** the plugin. Nothing is hand-copied into `~/.claude/`: installing
-from the marketplace resolves skills, agents and hooks in one go, and
-the installation is a versioned copy under
-`~/.claude/plugins/cache/jgbriel/jgbriel-skills/<version>/`.
+The fleet ships as five plugins. Nothing is hand-copied into `~/.claude/`.
+Marketplace installation resolves skills, agents and hooks into versioned copies under
+`~/.claude/plugins/cache/jgbriel/<plugin>/<version>/`.
 
 This holds on both machines — Windows (main) and Ubuntu (work). The only thing
 that differs between them is the absolute paths.
@@ -207,10 +206,38 @@ Generated from the tree by `scripts/gen-inventory.py` — do not edit by hand.
 </details>
 <!-- inventory:skills:end -->
 
-A new skill only exists once its path enters the `skills` list in
-`.claude-plugin/plugin.json`. A loose folder under `skills/` is never discovered
-on its own, and `claude plugin validate` passes anyway — the one that shows the
-truth is `claude plugin details`.
+A new skill only exists once its path enters exactly one entry's `skills` list in
+`.claude-plugin/marketplace.json`. A loose folder under `skills/` is never discovered
+on its own. Check registered skills with `claude plugin details`.
+
+### Plugin split
+
+`.claude-plugin/marketplace.json` contains five full manifests with `strict: false`.
+All five entries share version `1.1.0`; bump their versions together for releases.
+
+| Plugin | Contents |
+|---|---|
+| `jgbriel-skills` | 32 skills: all of `core-loop/`, plus `obsidian-vault`, `to-issues`, `to-prd`, `triage`, `wish`, `ship-pr`, `land-prs`, `resolving-merge-conflicts` and `docs-writing`; both hooks and all four agents, including `tcc-orientador` |
+| `jgbriel-dev` | 42 skills: backend, data, frontend, quality, security and the remaining devops skills |
+| `jgbriel-vault` | 8 skills: `project-kickoff`, `project-planner`, career skills, `estimation`, `proposta-comercial` and `incident-postmortem` |
+| `jgbriel-tcc` | 8 TCC skills |
+| `jgbriel-meta` | 4 meta skills |
+
+Core uses `source: "./"` and skill paths `./skills/<category>/<name>`.
+The other four use `source: "./skills"` and paths `./<category>/<name>`.
+A plugin root that contains `agents/` auto-loads every agent there. Using `./skills`
+for non-core plugins prevents duplicate agents. Folders stay where they are.
+Register each new skill in exactly one entry.
+
+Skill names use their entry's namespace: `jgbriel-dev:tdd`, `jgbriel-tcc:tcc-grill`
+and `jgbriel-skills:<name>` for core.
+
+Keep `jgbriel-skills` enabled. Set the other four plugins to `false` in the user
+`settings.json` `enabledPlugins`. Enable each needed plugin in the repository's committed
+`.claude/settings.json`, for example `"jgbriel-dev@jgbriel": true` under `enabledPlugins`.
+Worktrees inherit that setting.
+
+Codex links and doc tooling still glob `skills/*/*/SKILL.md`; they do not read a manifest.
 
 ---
 
@@ -231,15 +258,15 @@ truth is `claude plugin details`.
 
 ## 4. Hooks — plugin components
 
-No manual wiring in `settings.json`: `plugin.json` declares all three and
-installing the plugin connects them. The path uses a normalised
+The `jgbriel-skills` entry in `.claude-plugin/marketplace.json` declares both hooks.
+Installing core connects them without manual hook wiring in `settings.json`.
+The path uses a normalised
 `${CLAUDE_PLUGIN_ROOT}` (Git Bash's `/c/...` becomes `c:/...`), so it runs on both
 platforms.
 
 | Hook | Fires on | Job |
 |---|---|---|
 | `guard-dangerous-bash.mjs` | `PreToolUse` (matcher `Bash`) | Blocks a catastrophic command that would slip past the allowlist — `exit 2` + stderr stops the tool call |
-| `context-mode-cache-heal.mjs` | `SessionStart` | Heals the context-mode plugin cache, which breaks its own path on auto-update |
 | `printf '\a'` | `Stop` | Beep when finished. It used to be a `.ps1` pinned to one machine; now it is one line |
 
 ### What the guard blocks, and what it deliberately does not
@@ -407,17 +434,17 @@ catch.
 
 ## 8a. Releasing: the version is the release
 
-There are **no git tags**. `version` in `.claude-plugin/plugin.json` is the whole
-release mechanism: the runtime installs a versioned copy, and `claude plugin
-update` has nothing to install unless that number moved. **Every PR that changes
-anything shipped bumps it.**
+There are **no git tags**. Every entry's `version` in `.claude-plugin/marketplace.json`
+is bumped together. The runtime installs a versioned copy.
+`claude plugin update` has nothing to install unless that number moved. **Every PR that changes
+anything shipped bumps all five versions.**
 
 That has two consequences nobody remembers until it bites:
 
-- **Stacked PRs conflict on exactly one line.** Each branch bumps `version`
+- **Stacked PRs can conflict on version lines.** Each branch bumps all five versions
   assuming the one before it already merged, so they must merge in order.
-  Out of order you get a conflict on that line — or worse, a version that walks
-  backwards. Resolution is always: keep the higher number, re-run the checks,
+  Out of order you can get conflicts or a version that walks backwards.
+  Resolution is always: keep all five at the higher number, re-run the checks,
   push, wait for CI, merge.
 - **A child PR dies when its parent's branch is deleted.** Merging with
   `--delete-branch` closes any PR still targeting that branch, and GitHub refuses
@@ -425,9 +452,9 @@ That has two consequences nobody remembers until it bites:
   to `main` before merging the parent**; once it is closed the only way back is a
   new PR from the same branch.
 
-After the merge, `claude plugin update jgbriel-skills` pulls the new version and
-asks for a restart. The old version directories stay in
-`~/.claude/plugins/cache/jgbriel/jgbriel-skills/`; deleting the one the running
+After the merge, run `claude plugin update` for each of the five installed plugins.
+Restart when prompted. Old version directories stay in
+`~/.claude/plugins/cache/jgbriel/<plugin>/`; deleting the one the running
 session loaded its hooks from breaks that session, so clean them up after the
 restart, not before.
 
@@ -446,16 +473,26 @@ the four hooks from §6), cocoindex and the codebase-memory MCP, skipping whatev
 is already present. `codebase-memory-mcp` ships no Windows build, so on Windows
 that one step reports itself skipped.
 
-Just this plugin, by hand:
+Install all five fleet plugins by hand:
 
 ```bash
 claude plugin marketplace add jgbriel-io/jgbriel-skills
 claude plugin install jgbriel-skills@jgbriel
+claude plugin install jgbriel-dev@jgbriel
+claude plugin install jgbriel-vault@jgbriel
+claude plugin install jgbriel-tcc@jgbriel
+claude plugin install jgbriel-meta@jgbriel
 ```
 
+Keep `jgbriel-skills` enabled. Set the other four plugins to `false` in the user
+`settings.json` `enabledPlugins`. Enable each needed plugin in the repository's committed
+`.claude/settings.json`, for example `"jgbriel-dev@jgbriel": true` under `enabledPlugins`.
+Worktrees inherit that setting.
+
 For development, point the marketplace at the working copy. The runtime is still
-a versioned copy: **without bumping `version` in `plugin.json`, `update` has
-nothing to install and the change never arrives — with no error at all.**
+a versioned copy. Bump every entry's `version` together in
+`.claude-plugin/marketplace.json` before updating all five plugins.
+**Without the bump, update has nothing to install and the change never arrives.**
 
 MCP server secrets, through a user env var:
 

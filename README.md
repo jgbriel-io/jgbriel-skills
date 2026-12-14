@@ -17,8 +17,7 @@ sits in the folder Claude Code expects.
 ```
 jgbriel-skills/
 ├── .claude-plugin/
-│   ├── plugin.json           # manifest: hooks + every skill path, declared one by one
-│   └── marketplace.json      # 1 plugin, source "./"
+│   └── marketplace.json
 │
 ├── skills/<category>/<name>/SKILL.md     # one folder per category; read by Claude Code, Codex, Cursor
 ├── agents/*.md                           # subagents (Codex and Cursor copies are generated)
@@ -53,9 +52,12 @@ jgbriel-skills/
     └── skills-archived/          # out of circulation, not shipped in the plugin
 ```
 
-**Skill naming matters**: `plugin.json` lists every path explicitly. A new skill
-only exists once it enters that list — a loose folder under `skills/` is never
-discovered on its own.
+**Skill naming matters**: `.claude-plugin/marketplace.json` lists every path explicitly.
+Add each new skill to exactly one entry. Core paths start with `./skills/`; other entries
+use `./` relative to `skills/`. Loose folders are never discovered on their own.
+
+The fleet has five plugins: core stays on; four optional plugins turn on per repository.
+See [Plugin split](claude/STRUCTURE.md#plugin-split) for contents, path roots and enable rules.
 
 ---
 
@@ -77,7 +79,6 @@ discovered on its own.
 **Hooks** — wired by the plugin itself, with no wiring in `settings.json`:
 
 - `guard-dangerous-bash.mjs` — blocks destructive commands (`rm -rf`, `git push --force`) on `PreToolUse`
-- `context-mode-cache-heal.mjs` — self-heals the context-mode plugin cache on `SessionStart`
 
 <!-- inventory:skills:start -->
 **94 skills**, across 12 category folders:
@@ -286,15 +287,23 @@ It installs what is missing and skips what is there, so re-running it after a
 failure is the normal path; `--dry-run` prints the plan without touching anything.
 See [Bootstrap](#bootstrap) for what it covers.
 
-Only this plugin, nothing else:
+Install all five fleet plugins:
 
 ```bash
 claude plugin marketplace add jgbriel-io/jgbriel-skills
 claude plugin install jgbriel-skills@jgbriel
+claude plugin install jgbriel-dev@jgbriel
+claude plugin install jgbriel-vault@jgbriel
+claude plugin install jgbriel-tcc@jgbriel
+claude plugin install jgbriel-meta@jgbriel
 ```
 
-Skills, agents and hooks arrive together and the hooks wire themselves —
-there is nothing to copy into `~/.claude/` and no `settings.json` to edit by hand.
+Skills, agents and hooks arrive together. Core hooks wire themselves.
+
+Keep `jgbriel-skills` enabled. Set the other four plugins to `false` in the user
+`settings.json` `enabledPlugins`. Enable each needed plugin in the repository's committed
+`.claude/settings.json`, for example `"jgbriel-dev@jgbriel": true` under `enabledPlugins`.
+Worktrees inherit that setting.
 
 To develop the skills, point the marketplace at the working copy itself:
 
@@ -304,7 +313,8 @@ claude plugin marketplace add /path/to/jgbriel-skills
 
 A directory marketplace reads the tree directly, with no clone. The runtime is
 still a versioned copy: after editing, bump `version` in
-`.claude-plugin/plugin.json` and run `claude plugin update jgbriel-skills@jgbriel`.
+every entry in `.claude-plugin/marketplace.json` together. Run `claude plugin update`
+for each of the five installed plugins.
 **Without the bump, update has nothing to install and the change never arrives.**
 
 ### Codex and Cursor

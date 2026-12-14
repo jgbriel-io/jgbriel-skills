@@ -105,12 +105,13 @@ Verify with a final grep — zero leftovers.
 
 ### 7. Commit and republish
 
-1. **Bump `version` in `.claude-plugin/plugin.json`.** The fleet is one plugin.
+1. **Bump all five entries' `version` together in `.claude-plugin/marketplace.json`.**
+   The fleet ships as five plugins.
    The runtime is pinned to a version and a commit; without a bump, `update` has
    nothing to install and the pull silently never reaches any machine.
 2. Ask the user before committing; Conventional Commits, English.
-3. `claude plugin update jgbriel-skills` on this machine to land it, then the
-   same on the others. `claude plugin validate .` before pushing catches a broken
+3. Run `claude plugin update` for each of the five installed plugins on this machine,
+   then on the others. `claude plugin validate .` before pushing catches a broken
    manifest earlier than any of them.
 
 The vault auto-commits via its Obsidian Git hook.

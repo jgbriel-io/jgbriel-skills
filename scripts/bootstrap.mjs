@@ -201,6 +201,10 @@ async function installBinary(project, binName) {
 
 const PLUGINS = [
   ["jgbriel", "jgbriel-io/jgbriel-skills", "jgbriel-skills"],
+  ["jgbriel", "jgbriel-io/jgbriel-skills", "jgbriel-dev"],
+  ["jgbriel", "jgbriel-io/jgbriel-skills", "jgbriel-vault"],
+  ["jgbriel", "jgbriel-io/jgbriel-skills", "jgbriel-tcc"],
+  ["jgbriel", "jgbriel-io/jgbriel-skills", "jgbriel-meta"],
   ["caveman", "JuliusBrussee/caveman", "caveman"],
   ["ponytail", "DietrichGebert/ponytail", "ponytail"],
   ["context-mode", "mksglu/context-mode", "context-mode"],

@@ -113,8 +113,8 @@ explicit confirmation.**
 Publishing is part of the fix, not an afterthought:
 
 1. Edit in `skills/<cat>/<name>/` — never in the cache, which the next update overwrites
-2. Bump `version` in `.claude-plugin/plugin.json`
-3. Commit (Conventional Commits, English) and `claude plugin update jgbriel-skills`
+2. Bump all five entries' `version` together in `.claude-plugin/marketplace.json`
+3. Commit (Conventional Commits, English) and `claude plugin update` for each of the five installed plugins
 
 A large file splits by line range (`sed -n 'A,Bp'`) into `references/` with a stub
 pointing at it — the content moves verbatim, nothing gets rewritten on the way.
