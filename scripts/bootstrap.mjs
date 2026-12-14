@@ -120,6 +120,14 @@ export const TIER_HOOK = (node, script) => ({
 /** Where Claude Code reads managed settings on this platform; null where this repo ships none. */
 export const managedSettingsPath = (plat) => (plat === "win32" ? "C:\\Program Files\\ClaudeCode\\managed-settings.json" : null);
 
+export function claudeSettingsFiles(home, appData) {
+  const profiles = join(appData ?? join(home, ".config"), "orca", "claude-profiles");
+  const orca = existsSync(profiles)
+    ? readdirSync(profiles).map((d) => join(profiles, d, "home", "settings.json")).filter((f) => existsSync(f))
+    : [];
+  return [join(home, ".claude", "settings.json"), ...orca];
+}
+
 /**
  * Adds any missing hook entry to a settings object. Returns the commands added,
  * so a second run over the same object returns [] — that is the idempotency the
@@ -296,19 +304,22 @@ async function main() {
     }
   }
 
-  try {
-    const script = fileURLToPath(new URL("../hooks/require-subagent-tier.mjs", import.meta.url)).replaceAll("\\", "/");
-    const settings = existsSync(SETTINGS) ? JSON.parse(readFileSync(SETTINGS, "utf8")) : {};
-    const added = mergeHooks(settings, TIER_HOOK(process.execPath.replaceAll("\\", "/"), script));
-    if (!added.length) say("subagent tier hook", "skip", "already present");
-    else if (DRY) say("subagent tier hook", "ok", "would add it to settings.json");
-    else {
-      mkdirSync(join(HOME, ".claude"), { recursive: true });
-      writeFileSync(SETTINGS, JSON.stringify(settings, null, 2));
-      say("subagent tier hook", "ok", "added");
+  const script = fileURLToPath(new URL("../hooks/require-subagent-tier.mjs", import.meta.url)).replaceAll("\\", "/");
+  for (const file of claudeSettingsFiles(HOME, process.env.APPDATA)) {
+    const label = `subagent tier hook (${file === SETTINGS ? "~/.claude" : file.split(/[\\/]/).at(-3)})`;
+    try {
+      const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+      const added = mergeHooks(settings, TIER_HOOK(process.execPath.replaceAll("\\", "/"), script));
+      if (!added.length) say(label, "skip", "already present");
+      else if (DRY) say(label, "ok", "would add it to settings.json");
+      else {
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify(settings, null, 2));
+        say(label, "ok", "added");
+      }
+    } catch (e) {
+      say(label, "fail", e.message);
     }
-  } catch (e) {
-    say("subagent tier hook", "fail", e.message);
   }
 
   console.log("\nsettings");

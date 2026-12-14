@@ -23,7 +23,9 @@ assert.match(toCodexAgent(reviewer), /sandbox_mode = "read-only"/);
 assert.match(toCodexAgent(reviewer), /developer_instructions = '''\nFind bugs\.\n'''/);
 assert.match(toCursorAgent(reviewer), /readonly: true/);
 const builder = parseAgent("---\nname: builder\ndescription: Edits.\ntools: Read, Edit\n---\nGo.\n");
-assert.doesNotMatch(toCodexAgent(builder), /sandbox_mode/);
+assert.doesNotMatch(toCodexAgent(builder), /sandbox_mode|model/);
+const locator = parseAgent("---\nname: locator\ndescription: Finds.\ntools: Read\nmodel: haiku\n---\nFind.\n");
+assert.match(toCodexAgent(locator), /model = "gpt-6-luna"\nmodel_reasoning_effort = "low"/);
 assert.throws(() => toCodexAgent({ ...reviewer, body: "a ''' b" }), /TOML literal/);
 
 const once = setBlock("[hooks.state]\nx = 1\n", "t", "a = 1", "top");
@@ -135,7 +137,8 @@ try {
   writeFileSync(configPath, "project_doc_max_bytes = 1000\n" + readFileSync(configPath, "utf8"));
   assert.equal(run().status, 0);
   const owned = readFileSync(configPath, "utf8");
-  assert.ok(!owned.includes("jgabriel-skills-top") && !owned.includes("65536") && owned.startsWith("project_doc_max_bytes = 1000\n"), "user root key replaces the managed one");
+  assert.ok(!owned.includes("65536") && owned.includes("project_doc_max_bytes = 1000\n"), "user root key replaces the managed one");
+  assert.ok(owned.includes('model = "gpt-6.1-sol"\nmodel_reasoning_effort = "medium"'), "Codex defaults to the day-to-day tier");
 
   writeFileSync(join(home, ".cursor", "hooks.json"), "{ // comment\n}");
   const untouched = snapshot();

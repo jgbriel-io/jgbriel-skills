@@ -73,6 +73,12 @@ line and carry on — never turn the task into a language lesson.
     is mechanical or day-to-day.
   - Above the session's model: ask first.
   - `fork` is exempt: it always runs on the session's model and effort.
+  - **Pick the agent type with the smallest start.** Measured opening for a one-word reply:
+    `Explore` ~23k, a fleet agent with `tools:` (`jgbriel-skills:researcher`, `reviewer`,
+    `planner`) ~43k, `general-purpose` ~71k. Read-only work goes to `Explore` or a fleet agent;
+    `general-purpose` only when the subagent must edit.
+  - With no model named (Workflow stages, Orca workers), Claude subagents fall back to
+    `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` and Codex to `gpt-6.1-sol` medium, both set by the fleet.
   - `hooks/require-subagent-tier.mjs` enforces it (PreToolUse on
     `Agent|Task|Bash`, installed by `bootstrap.mjs`): a spawn without both is
     denied with this table, one above the session's model becomes a permission
@@ -179,71 +185,16 @@ One-time approval is **not** a blank check. Ask again in new context.
 
 ## 9. Internal tools (plugins and MCP servers)
 
-- **Plugins installed:** `jgbriel-skills` (this fleet), `caveman`, `ponytail`,
-  `context-mode`, `claude-obsidian`, `i-have-adhd`, `cloudflare`. A plugin earns
-  its slot by being used; one that has not been reached for in a month is
-  costing context for nothing and goes.
-- **`cloudflare` is a companion plugin, not part of this fleet's `skills/`.**
-  Vendoring a copy here just goes stale between its releases and this repo's —
-  see the fleet README's "Third-party skills" table for the pattern.
-- **MCP servers installed:** `serena` and `socraticode`, both at user scope.
-  They answer different questions and the difference decides which to reach
-  for:
-  - **`serena`** — symbol level, through a language server, about the file as it
-    is **right now**: where a symbol is defined, who references it, and editing
-    by symbol rather than by line range. Prefer it over `grep` for "where is X
-    defined" and "what calls X" in a language it supports; `grep` stays right for
-    a literal string, a config value, or a file it cannot parse.
-  - **`socraticode`** — graph level, over an **index that was already built**:
-    `codebase_search`, `codebase_graph_query`, `codebase_impact`, `codebase_flow`
-    — hybrid semantic + BM25 search, dependency graph, symbol-level blast
-    radius. Prefer it for a question about shape across many files, where
-    opening each one would cost the session.
-  - **When the two disagree, the LSP is right** — the graph can be stale by a
-    commit, serena reads the file on disk.
-  - **In a code repository both are mandatory, not preferred** (2026-12-07). Over
-    the 30 days before, 562 sessions made zero calls to either while Grep took
-    every question. Both carry `alwaysLoad: true` (serena in `.claude.json`,
-    socraticode in its plugin `mcp.json`, which `scripts/cc-update.sh` restores
-    after each update), so no ToolSearch step stands in the way. In a repo:
-    - at session start, `codebase_status` for the repo; if it is missing,
-      incomplete or older than the last commits, `codebase_update` (or
-      `codebase_index` when it was never built) before relying on it;
-    - every "where is X defined", "what calls X", "what breaks if X changes"
-      goes to serena or socraticode first; `grep` is for literal strings, config
-      values, and files neither can parse;
-    - edits to a symbol's body or a rename go through serena's symbol tools
-      when the language is supported.
-    Outside a code repository (the vault, a docs-only folder) neither applies.
-  - **Infra (2026-09-22 swap, native, zero Docker):** Ollama runs natively
-    (CUDA, RTX 2060) with `qwen3-embedding:0.6b` (1024 dims) on port 11434;
-    Qdrant runs natively (`qdrant.exe`, no Docker — Windows ships an official
-    binary) on port 6333. Configured via `env` in `~/.claude/settings.json`:
-    `OLLAMA_MODE=external`, `OLLAMA_URL`, `EMBEDDING_MODEL`,
-    `EMBEDDING_DIMENSIONS`, `QDRANT_MODE=external`, `QDRANT_URL`. Ollama
-    autostarts on login (its installer's `Ollama.lnk` in the Startup folder);
-    Qdrant does not yet — start `qdrant.exe` manually after a reboot until
-    that's wired up. On Windows this replaces
-    `codebase-memory-mcp` (removed there — MCP entry, its 3 `cbm-*` hooks, and
-    both binary copies), which had no Windows build and forced Docker
-    containers with no GPU passthrough. The Ubuntu machine still runs
-    `codebase-memory-mcp`, installed by `bootstrap.mjs`.
-- `context-mode` reduces context consumption — follow its guidance for
-  commands with long output (use `ctx_batch_execute`, `ctx_execute_file`).
-  **Its MCP server sometimes fails to connect at session start.** When the
-  `ctx_*` tools are absent, its hooks still inject guidance pointing at them —
-  ignore that guidance and use `Bash`/`Read`/`WebFetch` directly. A restart
-  fixes it; the install is fine.
-- `caveman` activates compressed response mode. When active, follow its
-  rules (lite/full/ultra). Code, commits, PRs, security warnings:
-  always in normal prose.
-- `Bash` tool still valid for `git`, `mkdir`, `mv`, navigation.
-- **CocoIndex is not part of this toolset.** It is a Python incremental-indexing
-  library installed on the machine (`cocoindex` CLI), for a *project* that needs
-  semantic search of its own. It is never the answer to "how do I search this
-  codebase" in a session — that is serena or the graph above.
-- Setting any of this up on a fresh machine is `node scripts/bootstrap.mjs` in
-  the fleet repo, not a sequence of commands typed by hand.
+- Before relying on a plugin or MCP server, or when one misbehaves, read
+  `~/.claude/guides/tools.md`: the plugin list, serena vs socraticode, the local embedding infra,
+  known quirks.
+- **In a code repository serena and socraticode are mandatory, not preferred.** At session start,
+  `codebase_status` for the repo, then `codebase_update` (or `codebase_index` if never built) when
+  it is missing or stale. "Where is X defined", "what calls X", "what breaks if X changes" go to them
+  first; `grep` is for literal strings, config values and files neither can parse. Symbol edits and
+  renames go through serena. When the two disagree, serena (the LSP) is right. Outside a code
+  repository neither applies.
+- A plugin or MCP server not reached for in a month goes.
 
 ## 10. Persistent memory
 
@@ -364,155 +315,10 @@ everything before it at the new higher rate.
 
 ## 16. Issue labels
 
-One taxonomy across every repository that runs the PRD-to-issue pipeline. Four axes, all
-prefixed — a bare label name is a leftover, not a valid value.
-
-| Axis | Values | Cardinality |
-|---|---|---|
-| `state:` | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, `blocked-by-module` | **exactly 1** on every open issue |
-| `type:` | `bug`, `enhancement`, `docs` | 0 or 1 |
-| `model:` | `opus/sol`, `sonnet/sol`, `haiku/luna` | **exactly 1** on every open issue |
-| `domain:` | varies per repo — labels, or milestones where the repo opts in | 0..n labels, or **exactly 1** milestone |
-| `sprint:` | declared per repo (e.g. `0`…`4`, `later`), only where the repo opts in | 0 or 1; **exactly 1** where the repo declares it |
-
-The first five `state:` values are the `triage` skill's canonical roles, one-to-one — that skill
-needs no translation layer here. Its `needs-triage → needs-info → …` transitions apply as written.
-The sixth, `blocked-by-module`, sits outside that mapping — see below.
-
-### What the states mean here
-
-- **`needs-info`** — stopped waiting on a **third party**: the client, a supplier, a provider.
-  Anything phrased "depends on <someone>" lands here. A `depends_on` between your own PRDs is
-  **not** this — that is ordering, already carried by the frontmatter, and it does not change an
-  issue's state.
-- **`blocked-by-module`** — waits on another module of **this project's own codebase** landing as
-  actual code, not on a third party and not on a human-only step. Added by whitelabel-crm decision
-  256 (2026-09-08, `docs/decisions/decisions.md`) because `depends_on` alone is frontmatter,
-  invisible to a `state:`-filtered board, and forcing this case into `needs-info` would make an
-  internal wait indistinguishable from an external one. Name it after the shape of the block, not
-  the blocking issue or decision number, so the label stays correct after that issue closes.
-- **`ready-for-human`** — you can do it now, it just cannot be delegated: creating a vendor
-  account, issuing a credential, a decision only you can make. There is no `HITL:` title prefix;
-  this label replaced it.
-- **Birth state depends on origin.** An issue published by `to-prd` or `to-issues` is born
-  `ready-for-agent` — by construction it carries closed acceptance criteria, which `to-prd` step 4
-  verifies. An issue you open by hand is born `needs-triage`.
-- **Closed issues are historical record.** The cardinality rule reaches open issues only; never
-  stamp a state onto something already closed.
-
-### The other two axes
-
-- **`model:` is complexity, not urgency.** Execution order already comes from `depends_on` and the
-  issue number. An issue can be urgent and mechanical.
-- **Each value pairs a Claude tier with its Codex equivalent**, the Heavy, Day-to-day and Mechanical
-  rows of §3's table: `opus/sol` is Opus high or Sol high, `sonnet/sol` is Sonnet medium or Sol
-  medium, `haiku/luna` is Haiku low or Luna low. The issue suggests a model for whichever agent
-  picks it up; the effort tells the two Sol labels apart.
-- **It does not belong in PRD frontmatter** — neither does `state:`. The tier is per slice, not per
-  PRD: one PRD's RLS migration is `model:opus/sol` while its plain CRUD is `model:sonnet/sol`. Frontmatter
-  carries only what is stable: `domain:` labels and `depends_on`.
-- **Tier mismatch is a stop, not a switch.** Picking up an issue labelled above the session's
-  current model: say so and wait, per §3 — never switch on your own. Working below it (Opus on a
-  `model:haiku/luna` issue) needs no ceremony.
-- **`domain:` is declared per repository**, in that repo's own `CLAUDE.md` or `AGENTS.md`, and
-  only once it is actually needed. A repo with no declared domains runs on the universal axes alone.
-- **A repo may carry `domain:` as milestones instead of labels** — a milestone shows a progress bar
-  a label cannot. It opts in with the phrase `Domain axis: milestones` in that file, followed by the
-  list of milestone titles. There, every open issue belongs to **exactly one** milestone from that
-  list and no new issue gets a `domain:` label. Once every issue that carried a `domain:` label sits
-  in its milestone, delete the old label definitions: the milestone is the only domain record,
-  closed issues included (whitelabel-crm, 2026-12-11). Every other repo keeps labels.
-
-- **`sprint:` is delivery order, not domain or urgency.** A repo opts in by declaring its values in
-  its `CLAUDE.md`/`AGENTS.md` (whitelabel-crm, 2026-12-09: the road to the MVP). It never replaces
-  the `domain:` milestone, because GitHub allows one milestone per issue. A sprint ends when its
-  exit criterion is met, not on a date.
-
-### Mechanics
-
-- **`to-issues` and `to-prd` provision what is missing.** Before publishing, create any absent
-  label with `gh label create` (idempotent — ignore "already exists"): the universal axes above,
-  and the `domain:` vocabulary from the repo's `CLAUDE.md`. A new repository needs no manual
-  setup; its first issue provisions it. In a milestone repo they create no `domain:` label: a
-  missing declared milestone is created with `gh api repos/{owner}/{repo}/milestones -f
-  title="<title>"` (ignore "already_exists"), and the issue is published with `--milestone "<title>"`.
-- **Never invent a value** outside the table or the repo's declared `domain:` list. Renaming a
-  label preserves its links; creating a near-duplicate silently splits them.
-- **Audit:** `D:\Projetos\projetos-pessoais\jgabriel-skills\scripts\audit-labels.sh` sweeps every
-  pipeline repo and exits non-zero on a violation. Nothing runs it automatically — run it after a
-  slicing session.
-
-Applies to every repository running the PRD-to-issue pipeline. The roster itself is deliberately
-not listed here: this repo is public and those repos are not. The live list lives in the untracked
-`scripts/.pipeline-repos`, which is also what the audit script reads.
+Before creating, labelling, triaging or auditing an issue in a repository running the PRD-to-issue
+pipeline, read `~/.claude/guides/issue-labels.md`. Four prefixed axes (`state:` exactly 1,
+`type:`, `model:` exactly 1, `domain:`) plus `sprint:` where a repo declares it; never invent a value.
 
 ---
 
-_Last revised: 2026-12-12 — §16: each `model:` value pairs a Claude tier with its Codex equivalent
-(`opus/sol`, `sonnet/sol`, `haiku/luna`), following §3's table. Prompted by the owner working with
-both agents while the label named only the Claude tier.
-
-_Previously revised: 2026-12-12 — §3: every Claude subagent and `codex exec` names model and effort from
-a three-level table, enforced by a PreToolUse hook; replaces "omit `model`, inherit the session".
-Prompted by subagents and Codex runs that inherited the session's Opus or the CLI default._
-
-_Previously revised: 2026-12-11 — §16: a milestone repo deletes its old `domain:` label definitions once
-every labelled issue sits in its milestone, instead of keeping them for history. Prompted by
-whitelabel-crm, where the labels only duplicated the milestones._
-
-_Previously revised: 2026-12-10 — §11: "verify before claiming done" (adapted from obra/superpowers'
-`verification-before-completion`, MIT) replaces the default `fable-method` loop, which left the
-fleet on 2026-09-22 while this file still pointed at it. The four named lines stay, now standalone._
-
-_Previously revised: 2026-12-07 — §9: serena and socraticode are mandatory in a code repository, with
-`alwaysLoad` so their tools skip ToolSearch, and a socraticode index check at session start.
-Prompted by 30 days and 562 sessions with zero calls to either._
-
-_Previously revised: 2026-11-14 — §3: Codex (Sol) takes every offline piece of split work without being
-asked, on top of any subagent cap, up to its usage limit. Prompted by batches that ran on Claude
-subagents alone with Codex idle, after the owner had asked for it more than once._
-
-_Previously revised: 2026-10-19 — §3: scratch output lives in the session scratchpad or OS temp, never
-beside the repo, and commands for the user go in the reply. Prompted by hundreds of loose agent files
-and a row of sibling worktrees found in a project's parent folder._
-
-_Previously revised: 2026-10-05 — §11a: a new task ends the session, offered as `/clear` (plus `/handoff`
-only when work is in flight), with no turn cap. Prompted by re-measuring session cost: long sessions
-are mostly unrelated requests piling up, not one long task._
-
-_Previously revised: 2026-09-27 — §3: two subagent rules, report file written first and security findings
-confirmed with git before being repeated. Prompted by a fan-out where two subagents died on the rate
-limit leaving nothing, and one reported a committed secret that was gitignored and in no commit._
-
-_Previously revised: 2026-09-25 — §16's `domain:` axis may be milestones instead of labels, opted into per
-repository with `Domain axis: milestones`; exactly one milestone per open issue, old labels kept for
-closed-issue history. Prompted by a pipeline repo's decision._
-
-_Previously revised: 2026-09-16 — rewrote §12's first rule: UI testing is no longer the user's
-sole responsibility. Where a browser tier exists, a screen change carries a Playwright spec and
-Claude starts the local stack to run it; `tsc --noEmit` is explicitly not sign-off for a screen.
-Prompted by whitelabel-crm having shipped two modules of UI with no test that ever rendered a page
-(decision 270, issue #203)._
-
-_Previously revised: 2026-09-08 — added a sixth `state:` value, `blocked-by-module`, for an issue waiting
-on another module of the same project landing as code — distinct from `needs-info` (third party)
-and from a bare `depends_on` (frontmatter, invisible on a `state:`-filtered board). Prompted by
-whitelabel-crm issue #72 (decision 256)._
-
-_Previously revised: 2026-08-29 — added §16 (issue labels): one prefixed four-axis taxonomy across the six
-pipeline repos, replacing a per-repo improvised vocabulary. The `state:` axis adopts the `triage`
-skill's five roles verbatim, so that skill needs no mapping layer; `needs-info` is reserved for
-waiting on a third party, never for a `depends_on` between your own issues._
-
-_Previously revised: 2026-08-28 — split §11 so fable-method's four named lines (INTENT, AUTH, TWINS,
-PENDING) fire on their trigger in every task, including one a skill covers and one the
-triviality gate exempted from the loop. Prompted by deduping INTENT/TWINS out of `diagnose`,
-which would otherwise have left debugging with neither._
-
-_Previously revised: 2026-08-25 — tightened §5 inline-comment rule from "rare" to zero-by-default
-after finding several still slipping through on a real task; rationale/workaround comments
-now explicitly barred even at one line, redirected to commit body/docs._
-
-_Previously revised: 2026-08-17 — substituted the unresolved username placeholders, corrected
-the plugin list, removed the mandate to call nonexistent task tools, translated §11 to English
-per §1, added §11a (session hygiene) after the cost audit. Update as standards change._
+_Revision history: `claude/CLAUDE.changelog.md` in jgabriel-skills._

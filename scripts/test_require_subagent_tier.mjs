@@ -27,6 +27,13 @@ assert.equal(decision(checkCodex("cd /x && codex exec --model=gpt-6.1-sol -c mod
 assert.equal(decision(checkCodex("codex exec 'fix it'")), "deny");
 assert.equal(decision(checkCodex("codex exec -m gpt-6.1-sol 'fix it'")), "deny");
 assert.equal(decision(checkCodex("codex e -c model_reasoning_effort=low 'x'")), "deny");
+assert.equal(decision(checkCodex("claude -p ok --model haiku && codex exec -c model_reasoning_effort=low 'x'")), "deny");
+assert.equal(decision(checkCodex("codex exec -m a -c model_reasoning_effort=low 'x'; codex exec -c model_reasoning_effort=low 'y'")), "deny");
+assert.equal(decision(checkCodex("codex exec -m a -c model_reasoning_effort=low 'x' | tee out.txt")), "allow");
+assert.equal(decision(checkCodex("git commit -F - <<'EOF'\nfix: x\n\n- a --model flag satisfied the codex exec check\nEOF")), "allow");
+assert.equal(decision(checkCodex("out=$(codex exec 'x')")), "deny");
+assert.equal(decision(checkCodex("CODEX_HOME=/tmp/c timeout 120 codex exec 'x'")), "deny");
+assert.equal(decision(checkCodex("/usr/bin/codex.exe exec 'x'")), "deny");
 assert.equal(decision(checkCodex("codex --version")), "allow");
 assert.equal(decision(checkCodex("codex login")), "allow");
 assert.equal(decision(checkCodex("grep -n 'codex exec' CLAUDE.md")), "allow");

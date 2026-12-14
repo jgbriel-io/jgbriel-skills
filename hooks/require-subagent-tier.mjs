@@ -36,17 +36,19 @@ export function checkAgent(toolInput, sessionModel) {
   return null;
 }
 
-const CODEX_EXEC = /(?:^|[\s;&|(])codex(?:\.exe|\.cmd)?\s+(?:exec|e)(?=\s|$)/;
+const CODEX_EXEC = /^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?(?:npx\s+)?(?:\S*[\\/])?codex(?:\.exe|\.cmd)?\s+(?:exec|e)(?=\s|$)/;
 const MODEL_FLAG = /\s(?:-m|--model)(?:\s+|=)\S+/;
 const EFFORT_FLAG = /model_reasoning_effort\s*=\s*\S+/;
 
 export function checkCodex(command) {
-  if (!CODEX_EXEC.test(command ?? "")) return null;
-  const missing = [];
-  if (!MODEL_FLAG.test(command)) missing.push("-m <model>");
-  if (!EFFORT_FLAG.test(command)) missing.push("-c model_reasoning_effort=<level>");
-  if (!missing.length) return null;
-  return { decision: "deny", reason: `codex exec without ${missing.join(" and ")}. ${LEVELS}` };
+  for (const segment of (command ?? "").split(/&&|\|\||[;|\n(`]|\$\(/)) {
+    if (!CODEX_EXEC.test(segment)) continue;
+    const missing = [];
+    if (!MODEL_FLAG.test(segment)) missing.push("-m <model>");
+    if (!EFFORT_FLAG.test(segment)) missing.push("-c model_reasoning_effort=<level>");
+    if (missing.length) return { decision: "deny", reason: `codex exec without ${missing.join(" and ")}. ${LEVELS}` };
+  }
+  return null;
 }
 
 export function evaluate(payload) {

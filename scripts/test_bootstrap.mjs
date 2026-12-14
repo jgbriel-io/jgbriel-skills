@@ -4,7 +4,10 @@
  *     node scripts/test_bootstrap.mjs
  */
 import assert from "node:assert/strict";
-import { assetFor, managedSettingsPath, mergeHooks, SERENA_HOOKS } from "./bootstrap.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { assetFor, claudeSettingsFiles, managedSettingsPath, mergeHooks, SERENA_HOOKS } from "./bootstrap.mjs";
 
 // Per-platform asset names. Getting one wrong downloads a 404 page and extracts nothing.
 assert.match(assetFor("uv", "linux", "x64").file, /x86_64-unknown-linux-gnu\.tar\.gz$/);
@@ -34,4 +37,17 @@ assert.equal(withOthers.hooks.SessionStart[0].hooks[0].command, "beep");
 assert.equal(managedSettingsPath("win32"), "C:\\Program Files\\ClaudeCode\\managed-settings.json");
 assert.equal(managedSettingsPath("linux"), null);
 
-console.log("ok — 10 checks");
+const fakeHome = mkdtempSync(join(tmpdir(), "bootstrap-"));
+const fakeAppData = join(fakeHome, "AppData");
+for (const [id, withSettings] of [["p1", true], ["p2", false]]) {
+  mkdirSync(join(fakeAppData, "orca", "claude-profiles", id, "home"), { recursive: true });
+  if (withSettings) writeFileSync(join(fakeAppData, "orca", "claude-profiles", id, "home", "settings.json"), "{}");
+}
+assert.deepEqual(claudeSettingsFiles(fakeHome, fakeAppData), [
+  join(fakeHome, ".claude", "settings.json"),
+  join(fakeAppData, "orca", "claude-profiles", "p1", "home", "settings.json"),
+]);
+assert.deepEqual(claudeSettingsFiles(join(fakeHome, "nobody"), undefined), [join(fakeHome, "nobody", ".claude", "settings.json")]);
+rmSync(fakeHome, { recursive: true, force: true });
+
+console.log("ok — 12 checks");

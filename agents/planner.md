@@ -2,6 +2,7 @@
 name: planner
 description: Breaks a task or feature into an ordered implementation plan with explicit dependencies, risks, and exit criteria. Use when the user asks "how should we approach X?", "make a plan", "what's the order?", before starting any feature with 3+ moving parts, or when scope is ambiguous and needs decomposition. Returns a numbered plan with critical files, decision points, and what to verify at each step. Read-only — proposes, never executes. Use proactively when the main thread is about to start a multi-step implementation without an explicit plan.
 tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 # Planner

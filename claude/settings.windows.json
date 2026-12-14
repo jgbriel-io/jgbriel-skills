@@ -17,6 +17,34 @@
     "anthropic-skills:xlsx": "name-only",
     "anthropic-skills:chrome-browser": "name-only"
   },
-  "env": { "PONYTAIL_MAP": "0" },
-  "permissions": { "deny": ["Workflow", "ShareOnboardingGuide", "mcp__claude-artifacts"] }
+  "env": { "PONYTAIL_MAP": "0", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet" },
+  "permissions": {
+    "deny": [
+      "Workflow",
+      "ShareOnboardingGuide",
+      "mcp__claude-artifacts",
+      "mcp__claude_ai_Asana",
+      "mcp__claude_ai_Atlassian",
+      "mcp__claude_ai_Box",
+      "mcp__claude_ai_Canva",
+      "mcp__claude_ai_Claudflare",
+      "mcp__claude_ai_Claude_Data",
+      "mcp__claude_ai_Cloudflare_Developer_Platform",
+      "mcp__claude_ai_Figma",
+      "mcp__claude_ai_Gmail",
+      "mcp__claude_ai_Google_Calendar",
+      "mcp__claude_ai_Google_Docs",
+      "mcp__claude_ai_Google_Drive",
+      "mcp__claude_ai_Google_Sheets",
+      "mcp__claude_ai_Google_Slides",
+      "mcp__claude_ai_HubSpot",
+      "mcp__claude_ai_Intercom",
+      "mcp__claude_ai_Linear",
+      "mcp__claude_ai_Meetings",
+      "mcp__claude_ai_Notion",
+      "mcp__claude_ai_Slack",
+      "mcp__claude_ai_Windsor_ai",
+      "mcp__claude_ai_monday_com"
+    ]
+  }
 }
