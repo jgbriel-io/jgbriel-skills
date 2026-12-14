@@ -27,11 +27,11 @@ description: Plugins and MCP servers in this environment, when to use serena vs 
     by symbol rather than by line range. Prefer it over `grep` for "where is X
     defined" and "what calls X" in a language it supports; `grep` stays right for
     a literal string, a config value, or a file it cannot parse.
-  - **`socraticode`** — graph level, over an **index that was already built**:
+  - **`socraticode`** — index level, over an **index that was already built**:
     `codebase_search` — hybrid semantic + BM25 search. Prefer it for a question
     about shape across many files, where opening each one would cost the
     session; blast radius goes to serena's `find_referencing_symbols`.
-  - **When the two disagree, the LSP is right** — the graph can be stale by a
+  - **When the two disagree, the LSP is right** — the index can be stale by a
     commit, serena reads the file on disk.
   - **In a code repository both are mandatory, not preferred** (2026-12-07). Over
     the 30 days before, 562 sessions made zero calls to either while Grep took
@@ -57,7 +57,9 @@ description: Plugins and MCP servers in this environment, when to use serena vs 
     `codebase_update`, `codebase_health`, `codebase_graph_status`); the other 20
     are in `permissions.deny` of `claude/settings.windows.json` (managed
     settings). Codex needs neither: it defers MCP schemas, so they cost nothing
-    at opening. A tool a session needs comes back by deleting its line. After
+    at opening. A tool a session needs comes back by deleting its line; for a
+    socraticode deny, then re-run `node scripts/bootstrap.mjs` (elevated) so the
+    managed copy in `C:\Program Files\ClaudeCode` picks it up. After
     `uv tool upgrade serena-agent` or a socraticode update, re-check both lists.
   - **Infra (2026-09-22 swap, native, zero Docker):** Ollama runs natively
     (CUDA, RTX 2060) with `qwen3-embedding:0.6b` (1024 dims) on port 11434;
@@ -85,7 +87,7 @@ description: Plugins and MCP servers in this environment, when to use serena vs 
 - **CocoIndex is not part of this toolset.** It is a Python incremental-indexing
   library installed on the machine (`cocoindex` CLI), for a *project* that needs
   semantic search of its own. It is never the answer to "how do I search this
-  codebase" in a session — that is serena or the graph above.
+  codebase" in a session — that is serena or `codebase_search` above.
 - Setting any of this up on a fresh machine is `node scripts/bootstrap.mjs` in
   the fleet repo, not a sequence of commands typed by hand.
 
