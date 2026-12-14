@@ -34,7 +34,10 @@
     "artifact-diagramming": "off",
     "artifact-capabilities": "off"
   },
-  "env": { "PONYTAIL_MAP": "0", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet" },
+  "env": {
+    "PONYTAIL_MAP": "0",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+  },
   "permissions": {
     "deny": [
       "Workflow",
@@ -66,5 +69,76 @@
       "mcp__claude_ai_Windsor_ai",
       "mcp__claude_ai_monday_com"
     ]
-  }
+  },
+  "deniedMcpServers": [
+    {
+      "serverName": "claude-artifacts"
+    },
+    {
+      "serverName": "claude.ai Asana"
+    },
+    {
+      "serverName": "claude.ai Atlassian"
+    },
+    {
+      "serverName": "claude.ai Box"
+    },
+    {
+      "serverName": "claude.ai Canva"
+    },
+    {
+      "serverName": "claude.ai Claude Data"
+    },
+    {
+      "serverName": "claude.ai Claudflare"
+    },
+    {
+      "serverName": "claude.ai Cloudflare Developer Platform"
+    },
+    {
+      "serverName": "claude.ai Figma"
+    },
+    {
+      "serverName": "claude.ai Gmail"
+    },
+    {
+      "serverName": "claude.ai Google Calendar"
+    },
+    {
+      "serverName": "claude.ai Google Docs"
+    },
+    {
+      "serverName": "claude.ai Google Drive"
+    },
+    {
+      "serverName": "claude.ai Google Sheets"
+    },
+    {
+      "serverName": "claude.ai Google Slides"
+    },
+    {
+      "serverName": "claude.ai HubSpot"
+    },
+    {
+      "serverName": "claude.ai Intercom"
+    },
+    {
+      "serverName": "claude.ai Linear"
+    },
+    {
+      "serverName": "claude.ai Meetings"
+    },
+    {
+      "serverName": "claude.ai monday.com"
+    },
+    {
+      "serverName": "claude.ai Notion"
+    },
+    {
+      "serverName": "claude.ai Slack"
+    },
+    {
+      "serverName": "claude.ai Windsor.ai"
+    }
+  ]
 }
