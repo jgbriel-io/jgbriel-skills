@@ -66,6 +66,14 @@ append nothing. Otherwise append a row to a `## Releases` table in the runbook:
 Create the table if it is missing. Bump `updated:` only on a vault page; docs in
 the repo carry no such field, because git already knows.
 
+## Go-live scripts
+
+`templates/runbook.template.md` has a Go-live section (env, merge, build, verification) and a sample `deploy/env.manifest`. Scripts in `scripts/`:
+
+- `panel-env.sh <manifest>`: sets a Hostinger Node.js site's env from the manifest through the API (`--dry-run` shows the plan, `--clipboard` is the no-token fallback). Use it for the env step; the API replaces the whole set, so read the DELETE list.
+- `mtls-check.sh`: proves a client certificate pair (expiry, CA, key match, optional `psql` verify-full). Use before sending certificates to a host.
+- `s3-scope-check.sh`: proves an S3/R2 token writes, serves publicly and deletes in its bucket and is refused on another. Use in verification.
+
 ## Which project, and where its runbook is
 
 Each project's runbook lives in its repo. Resolve the project's name to its repo
