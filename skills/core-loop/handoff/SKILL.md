@@ -9,7 +9,12 @@ Write a handoff document summarising the current conversation so a fresh agent c
 
 ## Where it goes
 
-**Look for a handoff folder in the current project first** — check `docs/handoffs/`, `docs/handoff/`
+**A written rule wins first.** Read the instruction files in force (`AGENTS.md`, `CLAUDE.md`, the
+vault or wiki rules) for a handoff rule: it may name a folder such as `wiki/Handoffs/<YYYY-MM-DD>/`,
+send the handoff to another repository than the one you are in, and name an index to update. Follow it
+whole, index row included.
+
+**Otherwise look for a handoff folder in the current project** — check `docs/handoffs/`, `docs/handoff/`
 and `handoffs/`, relative to the working directory and to the repository root if they differ.
 
 - **A folder exists** → write there. It is the project's convention and it wins over anything below.
@@ -22,6 +27,24 @@ and `handoffs/`, relative to the working directory and to the repository root if
 - **No folder** → write to the OS temporary directory, not into the workspace. Do not create a
   handoff folder the project does not already have; say where you put it and offer to start the
   convention if the user wants one.
+
+## Inventory first — nothing done goes unrecorded
+
+Before writing, sweep the **whole** session — the compaction summary and the transcript too, not just
+the last turns — and list every action that changed something:
+
+- commits, PRs and issues opened, merged or closed, with their numbers;
+- runs: deploys, pipelines, jobs, scheduled tasks created;
+- changes made in a web UI, dashboard or third-party service — monitors, alerts, integrations,
+  templates, schedules, settings, things created or deleted;
+- secrets created or rotated (their names, never their values);
+- decisions the user made, with the date.
+
+Repository work has its own record: one line each, by number and short hash. **Work done outside a
+repository has no other record** — a dashboard setting, a monitor, a deleted check, a message template.
+Write it down in full, with where to read the live value back, or it is lost when the session ends.
+Check each claimed state with one command before writing it down; what could not be checked is marked
+unverified.
 
 ## What goes in it
 
@@ -36,6 +59,11 @@ already written somewhere else?** In practice that is:
 - Findings and questions the user has not ruled on yet
 - Traps that cost this session real time and are invisible from the code
 - Environment facts a fresh session would otherwise rediscover the hard way
+
+End with the **next session, ready to start**:
+
+- an ordered list of the steps, naming who does each (the user in a UI or pipeline, or the agent);
+- a ready-to-paste opening prompt that points at this handoff and states the first step.
 
 Include a **"suggested skills"** section naming the skills the next agent should invoke, and when.
 
