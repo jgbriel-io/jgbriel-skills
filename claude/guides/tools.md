@@ -11,13 +11,13 @@ description: Plugins and MCP servers in this environment, when to use serena vs 
   where they are used: a plugin through `enabledPlugins` in the project's `.claude/settings.json`
   (shared) or `.claude/settings.local.json` (personal); an MCP server at local scope
   (`claude mcp add -s local`), never in a committed `.mcp.json` when it carries a token. On Windows
-  (2026-12-13): `claude-obsidian` in the vault; `cloudflare` where Cloudflare is deployed to;
-  the `sonarqube` MCP in the repos with a Sonar project.
+  (2026-12-13): `claude-obsidian` in the vault; the `sonarqube` MCP in the repos with a Sonar
+  project. `cloudflare` and `hostinger` are the exception: on at user scope since 2026-12-17.
 - **context-mode 2.2.x needs Node >= 24.15.** On Windows the `node` on PATH is fnm's default alias,
   which shadows the system install. When only `ctx_doctor` shows up, run it: row D2 names the
   Node version.
-- **`cloudflare` is a companion plugin, not part of this fleet's `skills/`.**
-  Vendoring a copy here just goes stale between its releases and this repo's —
+- **`cloudflare` and `hostinger` are companion plugins, not part of this fleet's `skills/`.**
+  Vendoring a copy here just goes stale between their releases and this repo's —
   see the fleet README's "Third-party skills" table for the pattern.
 - **MCP servers installed:** `serena` and `socraticode`, both at user scope.
   They answer different questions and the difference decides which to reach

@@ -210,6 +210,7 @@ const PLUGINS = [
   ["context-mode", "mksglu/context-mode", "context-mode"],
   // Cloudflare's own skills, not vendored here — see README's "Third-party skills".
   ["claude-plugins-official", "anthropics/claude-plugins-official", "cloudflare"],
+  ["claude-plugins-official", "anthropics/claude-plugins-official", "hostinger"],
 ];
 
 async function main() {

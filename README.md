@@ -394,7 +394,7 @@ two scripts drift the moment one is edited.
 
 | Step | What it does |
 |---|---|
-| Plugins | `jgbriel-skills`, `caveman`, `ponytail`, `context-mode`, `cloudflare` — marketplace + install |
+| Plugins | `jgbriel-skills`, `caveman`, `ponytail`, `context-mode`, `cloudflare`, `hostinger` — marketplace + install |
 | `uv` | Downloaded from the GitHub release for this OS/CPU into `~/.local/bin` |
 | `serena` | `uv tool install -p 3.13 serena-agent`, then `serena setup claude-code` |
 | `cocoindex` | `uv tool install cocoindex` |
@@ -459,12 +459,13 @@ Things learned on the first Windows run (Git Bash):
 
 Some categories this fleet used to vendor a copy of are better installed as
 their own plugin instead — a copy here just goes stale between their releases
-and this repo's. None are `skills/` entries; bootstrap installs the first,
-the second is a manual per-project step:
+and this repo's. None are `skills/` entries; bootstrap installs the first two,
+the third is a manual per-project step:
 
 | Name | Source | Install |
 |---|---|---|
 | `cloudflare` | [cloudflare/skills](https://github.com/cloudflare/skills), via the official marketplace | `claude plugin install cloudflare@claude-plugins-official` (in `PLUGINS`, bootstrap covers it) |
+| `hostinger` | Hostinger's MCP server (`https://mcp.hostinger.com`), via the official marketplace | `claude plugin install hostinger@claude-plugins-official` (in `PLUGINS`, bootstrap covers it); sign in once per machine from Claude Code's MCP menu |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `npx impeccable` inside the target project |
 
 **`codebase-memory-mcp` has no Windows build** — the release ships linux and
