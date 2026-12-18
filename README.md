@@ -465,7 +465,7 @@ the third is a manual per-project step:
 | Name | Source | Install |
 |---|---|---|
 | `cloudflare` | [cloudflare/skills](https://github.com/cloudflare/skills), via the official marketplace | `claude plugin install cloudflare@claude-plugins-official` (in `PLUGINS`, bootstrap covers it) |
-| `hostinger` | Hostinger's MCP server (`https://mcp.hostinger.com`), via the official marketplace | `claude plugin install hostinger@claude-plugins-official` (in `PLUGINS`, bootstrap covers it); sign in once per machine |
+| `hostinger` | Hostinger's MCP server (`https://mcp.hostinger.com`), via the official marketplace | `claude plugin install hostinger@claude-plugins-official` (in `PLUGINS`, bootstrap covers it); sign in once per machine from Claude Code's MCP menu |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `npx impeccable` inside the target project |
 
 **`codebase-memory-mcp` has no Windows build** — the release ships linux and

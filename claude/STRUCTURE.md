@@ -308,6 +308,8 @@ They come from external marketplaces, not from this repo, and live in
 | `ponytail` | `DietrichGebert/ponytail` | YAGNI mode: the laziest solution that works, with `/ponytail-review`, `-audit`, `-debt` |
 | `context-mode` | `mksglu/context-mode` | The `ctx_*` tools — processes large output outside the conversation, into a persistent FTS5 base |
 | `jgbriel-skills` | `jgbriel` (this repo) | The whole fleet |
+| `cloudflare` | `anthropics/claude-plugins-official` | Cloudflare's skills and MCP server (Workers, D1, R2, KV, DNS) |
+| `hostinger` | `anthropics/claude-plugins-official` | Hostinger's MCP server (hosting, domains, VPS) |
 
 Registered marketplaces: the three above, `jgbriel` and
 `anthropics/claude-plugins-official`. `claude plugin marketplace list` shows the
