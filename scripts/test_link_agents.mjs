@@ -12,7 +12,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mcpServers, rescueForeignTables, mergeCodexHook, mergeCodexMode, mergeCodexProject, mergeCursorHook, mergeCursorMode, parseAgent, renderCodexMcp, setBlock, toCodexAgent, toCursorAgent } from "./link-agents.mjs";
+import { mcpServers, mergeCursorMcp, rescueForeignTables, mergeCodexHook, mergeCodexMode, mergeCodexProject, mergeCursorHook, mergeCursorMode, parseAgent, renderCodexMcp, setBlock, toCodexAgent, toCursorAgent } from "./link-agents.mjs";
 import { modeContext, skillBody } from "../hooks/inject-mode.mjs";
 import { memoryDir } from "../hooks/inject-memory.mjs";
 import { denial, matches } from "../hooks/project-pretooluse.mjs";
@@ -45,6 +45,18 @@ assert.equal(toml, '[mcp_servers.s]\ncommand = "c"\nargs = ["a"]\n\n[mcp_servers
 assert.ok(!("socraticode" in mcpServers("codex", {})));
 const env = Object.fromEntries(["OLLAMA_MODE", "OLLAMA_URL", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS", "QDRANT_MODE", "QDRANT_URL"].map((k) => [k, 1]));
 assert.ok("socraticode" in mcpServers("codex", env));
+assert.ok(!("SEARCH_DEFAULT_LIMIT" in mcpServers("codex", env).socraticode.env), "optional key absent stays absent");
+assert.equal(mcpServers("codex", { ...env, SEARCH_DEFAULT_LIMIT: 1 }).socraticode.env.SEARCH_DEFAULT_LIMIT, "1");
+assert.match(renderCodexMcp({ socraticode: mcpServers("codex", { ...env, SEARCH_DEFAULT_LIMIT: 1 }).socraticode }), /\[mcp_servers\.socraticode\.env\][^[]*\nSEARCH_DEFAULT_LIMIT = "1"/);
+const oldEntry = mcpServers("cursor", env).socraticode;
+const cursorMcp = { mcpServers: { socraticode: { type: "stdio", ...oldEntry, disabled: false, env: { ...oldEntry.env, QDRANT_API_KEY: "k" } }, playwright: { command: "mine" } } };
+assert.deepEqual(mergeCursorMcp(cursorMcp, mcpServers("cursor", { ...env, SEARCH_DEFAULT_LIMIT: 1 })), ["playwright"], "foreign entry kept, our entry not reported");
+assert.equal(cursorMcp.mcpServers.socraticode.env.SEARCH_DEFAULT_LIMIT, "1", "our earlier entry updated");
+assert.equal(cursorMcp.mcpServers.socraticode.env.QDRANT_API_KEY, "k", "user env key kept");
+assert.equal(cursorMcp.mcpServers.socraticode.disabled, false, "user field kept");
+mergeCursorMcp(cursorMcp, mcpServers("cursor", env));
+assert.ok(!("SEARCH_DEFAULT_LIMIT" in cursorMcp.mcpServers.socraticode.env), "managed key removed once it leaves settings");
+assert.equal(cursorMcp.mcpServers.playwright.command, "mine");
 assert.notEqual(mcpServers("codex", {}).serena.args[2], mcpServers("cursor", {}).serena.args[2]);
 
 const foreign = { matcher: "Bash", hooks: [{ type: "command", command: "orca" }] };
