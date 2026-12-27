@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { assetFor, claudeSettingsFiles, managedSettingsPath, mergeHooks, SERENA_HOOKS, writeSettings } from "./bootstrap.mjs";
+import { assetFor, claudeSettingsFiles, managedSettingsPath, mergeHooks, PATCH_HOOK, SERENA_HOOKS, writeSettings } from "./bootstrap.mjs";
 
 // Per-platform asset names. Getting one wrong downloads a 404 page and extracts nothing.
 assert.match(assetFor("uv", "linux", "x64").file, /x86_64-unknown-linux-gnu\.tar\.gz$/);
@@ -33,6 +33,16 @@ const withOthers = { hooks: { SessionStart: [{ hooks: [{ type: "command", comman
 mergeHooks(withOthers, SERENA_HOOKS("/bin/serena-hooks"));
 assert.equal(withOthers.hooks.SessionStart.length, 2);
 assert.equal(withOthers.hooks.SessionStart[0].hooks[0].command, "beep");
+
+const patchSettings = {};
+const patchHook = PATCH_HOOK("/bin/node", "/hooks/patch-context-mode-matcher.mjs");
+assert.deepEqual(mergeHooks(patchSettings, patchHook), ['"/bin/node" "/hooks/patch-context-mode-matcher.mjs"']);
+assert.deepEqual(patchSettings.hooks.SessionStart, [{
+  matcher: "startup",
+  hooks: [{ type: "command", command: '"/bin/node" "/hooks/patch-context-mode-matcher.mjs"' }],
+}]);
+assert.deepEqual(mergeHooks(patchSettings, patchHook), []);
+assert.equal(patchSettings.hooks.SessionStart.length, 1);
 
 assert.equal(managedSettingsPath("win32"), "C:\\Program Files\\ClaudeCode\\managed-settings.json");
 assert.equal(managedSettingsPath("linux"), null);
@@ -76,4 +86,4 @@ assert.deepEqual(JSON.parse(readFileSync(settingsFile, "utf8")), { third: true }
 assert.equal(existsSync(`${settingsFile}.tmp`), false);
 rmSync(fakeHome, { recursive: true, force: true });
 
-console.log("ok — 24 checks");
+console.log("ok — 28 checks");
