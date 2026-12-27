@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,6 +9,12 @@ export function patchMatcher(matcher) {
   const patched = "|mcp__(?!(plugin_socraticode_)?socraticode__).*)";
   if (matcher.includes(patched)) return matcher;
   if (matcher.includes("|mcp__.*)")) return matcher.replace("|mcp__.*)", patched);
+  try {
+    const regex = new RegExp(matcher);
+    if (!["mcp__plugin_socraticode_socraticode__codebase_search", "mcp__socraticode__codebase_search"].some((name) => regex.test(name))) return matcher;
+  } catch {
+    return null;
+  }
   return null;
 }
 
@@ -17,7 +23,17 @@ export function patchHooksConfig(config) {
   let changed = false;
   let unknown = 0;
   for (const event of ["PostToolUse", "PostToolUseFailure"]) {
-    for (const entry of config.hooks?.[event] ?? []) {
+    const entries = config.hooks?.[event];
+    if (entries === undefined) continue;
+    if (!Array.isArray(entries)) {
+      unknown++;
+      continue;
+    }
+    for (const entry of entries) {
+      if (typeof entry?.matcher !== "string") {
+        unknown++;
+        continue;
+      }
       const matcher = patchMatcher(entry.matcher);
       if (matcher === null) unknown++;
       else if (matcher !== entry.matcher) {
@@ -37,13 +53,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     let unknown = 0;
     for (const [name, entries] of Object.entries(installed.plugins ?? {})) {
       if (!name.startsWith("context-mode@")) continue;
-      for (const { installPath } of entries) {
+      if (!Array.isArray(entries)) continue;
+      for (const entry of entries) {
         try {
+          const { installPath } = entry;
           const file = join(installPath, "hooks", "claude-code.json");
           const config = JSON.parse(readFileSync(file, "utf8"));
           const result = patchHooksConfig(config);
           if (result.changed) {
-            writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+            writeFileSync(`${file}.tmp`, JSON.stringify(config, null, 2) + "\n");
+            renameSync(`${file}.tmp`, file);
             changed = true;
           }
           unknown += result.unknown;
