@@ -45,7 +45,6 @@ const PROJECT_HOOK = "project-pretooluse.mjs";
 const MEMORY_HOOK = "inject-memory.mjs";
 const BLOCK_TAG = "jgabriel-skills";
 const SETTINGS_ENV = ["OLLAMA_MODE", "OLLAMA_URL", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS", "QDRANT_MODE", "QDRANT_URL"];
-const OPTIONAL_ENV = ["SEARCH_DEFAULT_LIMIT"];
 
 const slash = (p) => p.replace(/\\/g, "/");
 const quote = (p) => (/\s/.test(p) ? `"${p}"` : p);
@@ -180,8 +179,7 @@ export function mcpServers(agent, settingsEnv = {}) {
     playwright: { command: npx, args: ["-y", "@playwright/mcp@latest"] },
   };
   if (SETTINGS_ENV.every((k) => settingsEnv[k] !== undefined)) {
-    const keys = [...SETTINGS_ENV, ...OPTIONAL_ENV.filter((k) => settingsEnv[k] !== undefined)];
-    servers.socraticode = { command: npx, args: ["-y", "socraticode"], env: Object.fromEntries(keys.map((k) => [k, String(settingsEnv[k])])) };
+    servers.socraticode = { command: npx, args: ["-y", "socraticode"], env: Object.fromEntries(SETTINGS_ENV.map((k) => [k, String(settingsEnv[k])])) };
   }
   return servers;
 }
@@ -193,8 +191,7 @@ export function mergeCursorMcp(config, servers) {
     const ours = { type: "stdio", ...s };
     const cur = config.mcpServers[name];
     if (!cur || (cur.command === ours.command && JSON.stringify(cur.args) === JSON.stringify(ours.args))) {
-      const extra = Object.entries(cur?.env ?? {}).filter(([k]) => !SETTINGS_ENV.includes(k) && !OPTIONAL_ENV.includes(k));
-      const env = { ...Object.fromEntries(extra), ...ours.env };
+      const env = { ...cur?.env, ...ours.env };
       config.mcpServers[name] = { ...cur, ...ours, ...(Object.keys(env).length && { env }) };
     } else if (JSON.stringify(cur) !== JSON.stringify(ours)) kept.push(name);
   }
