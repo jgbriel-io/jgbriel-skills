@@ -29,6 +29,9 @@ jobs:
       - name: bootstrap asset names and hook merge
         run: node scripts/test_bootstrap.mjs
 
+      - name: context-mode matcher skips socraticode idempotently
+        run: node scripts/test_patch_context_mode_matcher.mjs
+
       - name: guard blocks the catastrophic and allows the ordinary
         run: node scripts/test_guard_bash.mjs
 

@@ -117,6 +117,10 @@ export const TIER_HOOK = (node, script) => ({
   PreToolUse: [{ matcher: "Agent|Task|Bash", command: `"${node}" "${script}"` }],
 });
 
+export const PATCH_HOOK = (node, script) => ({
+  SessionStart: [{ matcher: "startup", command: `"${node}" "${script}"` }],
+});
+
 /** Where Claude Code reads managed settings on this platform; null where this repo ships none. */
 export const managedSettingsPath = (plat) => (plat === "win32" ? "C:\\Program Files\\ClaudeCode\\managed-settings.json" : null);
 
@@ -317,24 +321,31 @@ async function main() {
   }
 
   const script = fileURLToPath(new URL("../hooks/require-subagent-tier.mjs", import.meta.url)).replaceAll("\\", "/");
-  try {
-    for (const file of claudeSettingsFiles(HOME, process.env.APPDATA)) {
-      const label = `subagent tier hook (${file === SETTINGS ? "~/.claude" : file.split(/[\\/]/).at(-3)})`;
-      try {
-        const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-        const added = mergeHooks(settings, TIER_HOOK(process.execPath.replaceAll("\\", "/"), script));
-        if (!added.length) say(label, "skip", "already present");
-        else if (DRY) say(label, "ok", "would add it to settings.json");
-        else {
-          writeSettings(file, settings);
-          say(label, "ok", "added");
+  const patchScript = fileURLToPath(new URL("../hooks/patch-context-mode-matcher.mjs", import.meta.url)).replaceAll("\\", "/");
+  const node = process.execPath.replaceAll("\\", "/");
+  for (const [hookLabel, wanted] of [
+    ["subagent tier hook", TIER_HOOK(node, script)],
+    ["context-mode matcher hook", PATCH_HOOK(node, patchScript)],
+  ]) {
+    try {
+      for (const file of claudeSettingsFiles(HOME, process.env.APPDATA)) {
+        const label = `${hookLabel} (${file === SETTINGS ? "~/.claude" : file.split(/[\\/]/).at(-3)})`;
+        try {
+          const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+          const added = mergeHooks(settings, wanted);
+          if (!added.length) say(label, "skip", "already present");
+          else if (DRY) say(label, "ok", "would add it to settings.json");
+          else {
+            writeSettings(file, settings);
+            say(label, "ok", "added");
+          }
+        } catch (e) {
+          say(label, "fail", e.message);
         }
-      } catch (e) {
-        say(label, "fail", e.message);
       }
+    } catch (e) {
+      say(hookLabel, "fail", e.message);
     }
-  } catch (e) {
-    say("subagent tier hook", "fail", e.message);
   }
 
   console.log("\nsettings");
