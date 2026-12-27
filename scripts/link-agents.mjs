@@ -191,8 +191,7 @@ export function mergeCursorMcp(config, servers) {
     const ours = { type: "stdio", ...s };
     const cur = config.mcpServers[name];
     if (!cur || (cur.command === ours.command && JSON.stringify(cur.args) === JSON.stringify(ours.args))) {
-      const extra = Object.entries(cur?.env ?? {}).filter(([k]) => !SETTINGS_ENV.includes(k));
-      const env = { ...Object.fromEntries(extra), ...ours.env };
+      const env = { ...cur?.env, ...ours.env };
       config.mcpServers[name] = { ...cur, ...ours, ...(Object.keys(env).length && { env }) };
     } else if (JSON.stringify(cur) !== JSON.stringify(ours)) kept.push(name);
   }

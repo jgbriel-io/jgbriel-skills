@@ -45,6 +45,7 @@ assert.equal(toml, '[mcp_servers.s]\ncommand = "c"\nargs = ["a"]\n\n[mcp_servers
 assert.ok(!("socraticode" in mcpServers("codex", {})));
 const env = Object.fromEntries(["OLLAMA_MODE", "OLLAMA_URL", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS", "QDRANT_MODE", "QDRANT_URL"].map((k) => [k, 1]));
 assert.ok("socraticode" in mcpServers("codex", env));
+assert.deepEqual(Object.keys(mcpServers("codex", { ...env, SEARCH_DEFAULT_LIMIT: 1 }).socraticode.env), Object.keys(env), "only the six settings keys");
 const oldEntry = mcpServers("cursor", env).socraticode;
 const cursorMcp = { mcpServers: { socraticode: { type: "stdio", ...oldEntry, disabled: false, env: { ...oldEntry.env, QDRANT_URL: "stale", QDRANT_API_KEY: "k" } }, playwright: { command: "mine" } } };
 assert.deepEqual(mergeCursorMcp(cursorMcp, mcpServers("cursor", env)), ["playwright"], "foreign entry kept, our entry not reported");
